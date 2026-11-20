@@ -11,12 +11,18 @@ import { Button, Box, Heading, ActionMenu, ActionList, Text, Spinner, Label, Pag
 import { Slider, CloseableFlash } from "@datalayer/primer-addons";
 import { AlertIcon, BookIcon, GitCommitIcon } from '@primer/octicons-react';
 import { PauseIcon, RestartIcon, PythonIcon, NodeJsIcon, JupyterServerIcon, BrowserIcon, JupyterIcon } from "@datalayer/icons-react";
-import { Grid } from '@primer/react-brand';
 import useColors from './../../../hooks/ColorsHook';
 import UsersGauge from './charts/UsersGauge';
 import { strip, reverseArray } from './../../../utils/utils';
 
 import scenariiJson from './scenarii/scenarii.json';
+
+const GRID = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
+  gap: 16,
+  maxWidth: '100%',
+} as const;
 
 const OverflowText = styled(Text)`
   overflow-wrap: break-word;
@@ -245,8 +251,8 @@ const TesterTab = (): JSX.Element => {
       { scenario &&
         <Pagehead><b>{scenario.name}</b></Pagehead>
       }
-      <Grid style={{ maxWidth: '100%', paddingLeft: 0, paddingRight: 0 }}>
-        <Grid.Column span={3}>
+      <div style={GRID}>
+        <div style={{ gridColumn: 'span 3' }}>
         { scenario &&
           <>
             <Box mt={3}>
@@ -310,81 +316,81 @@ const TesterTab = (): JSX.Element => {
           </Box>
           )
         }
-      </Grid.Column>
+      </div>
       { scenario ?
         <>
-          <Grid.Column span={3}>
+          <div style={{ gridColumn: 'span 3' }}>
             <UsersGauge title="Python" ok={okPythonUsers} nok={nokPythonUsers} />
-          </Grid.Column>
-          <Grid.Column span={3}>
+          </div>
+          <div style={{ gridColumn: 'span 3' }}>
             <UsersGauge title="Node.js" ok={okNodejsUsers} nok={nokNodejsUsers} />
-          </Grid.Column>
-          <Grid.Column span={3}>
+          </div>
+          <div style={{ gridColumn: 'span 3' }}>
             <UsersGauge title="Browser" ok={okBrowserUsers} nok={nokBrowserUsers} />
-          </Grid.Column>
+          </div>
         </>
       :
-        <Grid.Column span={6}>
-        </Grid.Column>
+        <div style={{ gridColumn: 'span 6' }}>
+        </div>
       }
       { scenario ?
         <>
-          <Grid.Column span={12}>
+          <div style={{ gridColumn: 'span 12' }}>
             <Box>
               <Heading sx={{fontSize: 2, mb: 2, mt:2}}>Local Browser Document <Label>{scenario.documentType}</Label></Heading>
-              <Grid style={{ maxWidth: '100%', paddingLeft: 0, paddingRight: 0 }}>
-                <Grid.Column span={12}>
+              <div style={GRID}>
+                <div style={{ gridColumn: 'span 12' }}>
                   <OverflowText>{browserDocument}</OverflowText>
-                </Grid.Column>
-              </Grid>
+                </div>
+              </div>
             </Box>
             <Box>
               <Heading sx={{fontSize: 2, mb: 2, mt:2}}><PythonIcon colored style={{paddingRight: 3}}/>Remote Python Documents</Heading>
-              <Grid style={{ maxWidth: '100%', paddingLeft: 0, paddingRight: 0 }}>
+              <div style={GRID}>
               { running && Array.from(pythonUsers.entries()).length === 0 ?
                 <Spinner/>
               :
                 Array.from(pythonUsers.values()).sort((a, b) => (a.clientId < b.clientId ? -1 : (a.clientId == b.clientId ? 0 : 1))).map(user => {
-                  return <Grid.Column span={3} key={user.clientId}>
+                  return <div style={{ gridColumn: 'span 3' }} key={user.clientId}>
                     <Box key={user.clientId} style={{backgroundColor: getColor(browserDocument, user.document)}}><OverflowText>Python {user.clientId}: {strip(user.document)}</OverflowText></Box>
-                  </Grid.Column>
+                  </div>
               })
             }
-              </Grid>
+              </div>
             </Box>
             <Box>
               <Heading sx={{fontSize: 2, mb: 2, mt:2}}><NodeJsIcon colored style={{paddingRight: 3}}/>Remote Node.js Documents</Heading>
-              <Grid style={{ maxWidth: '100%', paddingLeft: 0, paddingRight: 0 }}>
+              <div style={GRID}>
               { running && Array.from(nodejsUsers.entries()).length === 0 ?
                   <Spinner/>
                 :
                   Array.from(nodejsUsers.values()).sort((a, b) => (a.clientId < b.clientId ? -1 : (a.clientId == b.clientId ? 0 : 1))).map(user => {
-                    return <Grid.Column span={3} key={user.clientId}>
+                    return <div style={{ gridColumn: 'span 3' }} key={user.clientId}>
                       <Box key={user.clientId} style={{backgroundColor: getColor(browserDocument, user.document)}}><OverflowText>Node.js {user.clientId}: {strip(user.document)}</OverflowText></Box>
-                    </Grid.Column>
+                    </div>
                 })
               }
-              </Grid>
+              </div>
             </Box>
             <Box>
               <Heading sx={{fontSize: 2, mb: 2, mt:2}}><BrowserIcon colored style={{paddingRight: 3}}/>Remote Browser Documents</Heading>
-              <Grid style={{ maxWidth: '100%', paddingLeft: 0, paddingRight: 0 }}>
+              <div style={GRID}>
               { running && Array.from(browserUsers.entries()).length === 0 ?
                   <Spinner/>
                 :
                   Array.from(browserUsers.values()).sort((a, b) => (a.clientId < b.clientId ? -1 : (a.clientId == b.clientId ? 0 : 1))).map(user => {
-                    return <Grid.Column span={3} key={user.clientId}>
+                    return <div style={{ gridColumn: 'span 3' }} key={user.clientId}>
                       <Box key={user.clientId} style={{backgroundColor: getColor(browserDocument, user.document)}}><OverflowText>Browser {user.clientId}: {strip(user.document)}</OverflowText></Box>
-                    </Grid.Column>
+                    </div>
                 })
               }
-              </Grid>
+              </div>
             </Box>
             <Box>
               <Heading sx={{fontSize: 2, mb: 2, mt:2}}><JupyterServerIcon colored style={{paddingRight: 3}}/>Jupyter Server Document</Heading>
               <CloseableFlash variant="warning" leadingIcon={AlertIcon}>The display of the Jupyter Server Document still needs to be implemented.</CloseableFlash>
-              <Grid style={{ maxWidth: '100%', paddingLeft: 0, paddingRight: 0 }}>
-              </Grid>
+              <div style={GRID}>
+              </div>
             </Box>
             <Box>
               <Heading sx={{fontSize: 2, mb: 2, mt:2}}>Infos History (latest 5 on {messageHistory.length})</Heading>
@@ -407,11 +413,11 @@ const TesterTab = (): JSX.Element => {
                   </Timeline>
               }
             </Box>
-          </Grid.Column>
+          </div>
         </>
       :
         <>
-          <Grid.Column span={6}>
+          <div style={{ gridColumn: 'span 6' }}>
             <Blankslate border>
               <Blankslate.Visual>
                 <BookIcon size="medium" />
@@ -419,10 +425,10 @@ const TesterTab = (): JSX.Element => {
               <Blankslate.Heading>Choose a scenario</Blankslate.Heading>
               <Blankslate.Description>A scenario allows you to configure and run stress tests.</Blankslate.Description>
             </Blankslate>
-          </Grid.Column>
+          </div>
         </>
         }
-      </Grid>
+      </div>
     </>
   );
 }
