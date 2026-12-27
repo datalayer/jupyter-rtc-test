@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from .metrics import HEADLINE, METRICS, format_value
-from .results import group_key, params_label
+from .results import group_key, params_label, state
 
 DEFAULT_THRESHOLD = 0.10
 
@@ -45,12 +45,9 @@ def _cell(summary: Optional[Dict[str, Any]], unit: str) -> str:
 
 
 def _state(record: Dict[str, Any]) -> str:
-    status = record["status"]
-    if status == "ok":
+    if record["status"] == "ok":
         return "ok"
-    if status == "failed":
-        return "FAILED: " + "; ".join(record["anomalies"])
-    return f"{status}: {record.get('error')}"
+    return "FAILED: " + state(record)
 
 
 def pair_backends(

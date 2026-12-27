@@ -21,8 +21,9 @@ KNOWN = {
     ("trouble-concurrent-move", "crdt", "yjs"): {"exact", "unique-cell-ids", "cell-count"},
     ("trouble-concurrent-move", "notebook", "yjs"): {"exact", "unique-cell-ids", "cell-count"},
     # The moved cell is a copy: what was typed in the original is lost.
-    ("trouble-offline-move", "crdt", "yjs"): {"text-length"},
-    ("trouble-offline-move", "notebook", "yjs"): {"text-length"},
+    # `operations` is the check against what the clients issued: it finds the loss too.
+    ("trouble-offline-move", "crdt", "yjs"): {"text-length", "operations"},
+    ("trouble-offline-move", "notebook", "yjs"): {"text-length", "operations"},
     # Two documents built from the same file are two histories: merged, the
     # content is there twice. The Loro notebook reads one root of its tree,
     # so the notebook stays the file's (the other root stays in the document).

@@ -8,7 +8,7 @@
  * run is on.
  */
 
-import { Session } from './backends/base';
+import { Session, Unsupported } from './backends/base';
 import { Content, generateCells, Oracle } from './model';
 import { Rng, streamSeed } from './rng';
 import { Phase, Scenario } from './scenarios';

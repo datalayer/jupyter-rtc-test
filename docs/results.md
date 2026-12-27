@@ -35,7 +35,7 @@ One table per scenario, one row per metric:
 
 Rows named p50, p95 or p99 (operation, delivery) are percentiles over the operations or the rounds inside one repetition; the columns then give the median and p95 of that percentile over the repetitions.
 
-In the stress report the first row of each level is the **Result**: `correct` (every client and the server ended with the same notebook, no edit lost or doubled), `wrong result: ...` (it ran and a check did not hold), `error: ...` (it did not converge, timed out or broke), or `not run: N clients did not pass`.
+In the stress report the first row of each level is the **Result**: `correct` (every client and the server ended with the same notebook, and it is the expected one), `did not converge: ...` (the replicas ended different from each other, or never agreed in the time a round may take), `converged to another value: ...` (they all agree, on a notebook that is not the expected one; what is missing or in excess follows), `timed out after N s`, `error: ...` (it broke), or `not run: N clients did not pass`. The expected notebook is computed from the operations the clients issued, without any CRDT: the cells loaded and inserted, each once, and in each cell the characters that were there and those typed into it, each once, the initial ones in their order. Where concurrent characters land is each library's choice and is not judged. A deleted character, a replaced source or a deleted cell ends that part of the check for the run (its effect depends on what it meets), and the scenario's own expectations remain. Each of these outcomes but `correct` is logged as an error when it happens, and a record's `status` is `ok`, `diverged`, `wrong-value`, `timeout` or `error`, with `difference` holding what differs for a `wrong-value`.
 
 ## How to read the summary
 
@@ -49,7 +49,7 @@ Do not compare absolute times across platforms: the machines differ. Compare the
 
 ```json
 {
-  "schema": 2, "kind": "suite", "suite": "speed", "mode": "full", "platform": "ubuntu-latest",
+  "schema": 3, "kind": "suite", "suite": "speed", "mode": "full", "platform": "ubuntu-latest",
   "generated_at": "...", "commit": "abc1234", "runner": "GitHub Actions ubuntu24 X64",
   "seed": 1, "repetitions": 5, "warmups": 1, "duration_seconds": 0,
   "levels": ["crdt", "notebook", "wire"], "clients": null, "backends": ["yjs", "loro"],
@@ -65,7 +65,7 @@ Do not compare absolute times across platforms: the machines differ. Compare the
       "cells": [
         {
           "level": "crdt", "backend": "yjs", "status": "ok", "converged": true,
-          "expected": { "exact": true }, "anomalies": [], "error": null,
+          "expected": { "exact": true, "operations": true }, "anomalies": [], "difference": null, "error": null,
           "metrics": { "op_p50_ns": { "median": 9000, "p95": 9400, "min": 8800, "max": 9400, "values": [9000, 8800, 9400, 9100, 8900] } }
         }
       ]
@@ -76,7 +76,7 @@ Do not compare absolute times across platforms: the machines differ. Compare the
 
 In the stress file `clients` is the list of levels run, `clients_defined` the levels of the suite, and each cell has its number of clients in `params.clients`.
 
-`status` is `ok`, `failed` (it ran and a check did not hold: `anomalies` says which), `error` (it did not converge, timed out or broke: `error` says which), `skipped` (a level above a failed one, or the time budget was used up), `unsupported` (the scenario has no meaning at that level) or `unavailable` (the backend is missing). Every cell holds every metric, not only the ones the reports show. `headline` lists the metrics the summary shows for an entry.
+`status` is `ok`, `diverged` (the replicas did not end equal, or never agreed in time), `wrong-value` (they ended equal, on another notebook than expected: `difference` says how, `anomalies` and `expected` say which checks), `timeout` (the cell took longer than it may), `error` (it broke: `error` says how), `skipped` (a level above a failed one, or the time budget was used up), `unsupported` (the scenario has no meaning at that level) or `unavailable` (the backend is missing). Every cell holds every metric, not only the ones the reports show. `headline` lists the metrics the summary shows for an entry.
 
 ## Metrics
 

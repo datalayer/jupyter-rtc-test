@@ -19,15 +19,20 @@ const cell = (summary: Summary | undefined, unit: Parameters<typeof formatValue>
 /** What a backend's run came to: an icon and words, never a colour alone. */
 const Outcome = ({ record }: { record: ResultRecord }): JSX.Element => {
   const { status } = record;
-  const Icon =
-    status === 'ok' ? CheckCircleIcon : status === 'failed' ? XCircleIcon : status === 'error' ? AlertIcon : SkipIcon;
-  const color = status === 'ok' ? 'success.fg' : status === 'failed' || status === 'error' ? 'danger.fg' : 'fg.muted';
+  // Not converged, or converged to another value than expected: both are
+  // failures of the solution under test, and say what was found.
+  const wrong = status === 'diverged' || status === 'wrong-value';
+  const failed = wrong || status === 'timeout' || status === 'error';
+  const Icon = status === 'ok' ? CheckCircleIcon : wrong ? XCircleIcon : failed ? AlertIcon : SkipIcon;
+  const color = status === 'ok' ? 'success.fg' : failed ? 'danger.fg' : 'fg.muted';
   const words =
     status === 'ok'
       ? 'converged, as expected'
-      : status === 'failed'
-        ? record.anomalies.join('; ')
-        : `${status}: ${record.error ?? ''}`;
+      : status === 'wrong-value'
+        ? `converged to another value: ${record.difference ?? record.anomalies.join('; ')}`
+        : status === 'diverged'
+          ? `did not converge: ${record.anomalies.join('; ')}`
+          : `${status}: ${record.error ?? ''}`;
   return (
     <Box display="flex" alignItems="flex-start" sx={{ gap: 2 }} mb={1}>
       <Box

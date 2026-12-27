@@ -90,7 +90,7 @@ jobs:
           "pycrdt-websocket>=0.16.9"
           "jupyter_ydoc>=4.2.1"
           "loro>=1.10"
-          "loro-sync>=2.0.0"
+          "loro-sync>=2.1.0"
           websockets
           psutil
 

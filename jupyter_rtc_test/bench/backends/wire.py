@@ -17,16 +17,12 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
 from ..model import Cell, Replica
-from .base import Session
+from .base import NotConverged, Session
 
 # How long a sync or a settle may take before the run is declared stuck.
 TIMEOUT_SECONDS = 60.0
 # A settle wakes on every frame; this is only the poll for what no frame tells.
 POLL_SECONDS = 0.002
-
-
-class NotConverged(Exception):
-    """The replicas did not reach the same state in time."""
 
 
 class WireClient:

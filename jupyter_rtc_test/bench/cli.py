@@ -146,14 +146,18 @@ def _run_cell(spec: Dict[str, Any], isolate: bool, timeout: float) -> Dict[str, 
             timeout=timeout,
         )
     except subprocess.TimeoutExpired:
-        raise RuntimeError(f"timed out after {timeout:.0f} s") from None
+        raise CellTimeout(f"timed out after {timeout:.0f} s") from None
     if done.returncode != 0:
         raise RuntimeError(f"worker exited with {done.returncode}: {done.stderr.strip()[-2000:]}")
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
-def _failed_record(spec: Dict[str, Any], error: str) -> Dict[str, Any]:
-    return results.blank_record(spec, "error", error)
+class CellTimeout(RuntimeError):
+    """A cell took longer than it may."""
+
+
+def _failed_record(spec: Dict[str, Any], error: Exception) -> Dict[str, Any]:
+    return results.blank_record(spec, "timeout" if isinstance(error, CellTimeout) else "error", str(error))
 
 
 def _command_run(args: argparse.Namespace) -> int:
@@ -198,18 +202,17 @@ def _command_run(args: argparse.Namespace) -> int:
                     try:
                         record = _run_cell(spec, not args.no_isolate, args.timeout)
                     except (RuntimeError, ScenarioError) as error:
-                        record = _failed_record(spec, str(error))
+                        record = _failed_record(spec, error)
+                    results.log_failure(record)
                     record["run"] = name
                     record["environment"] = environment
                     results.append_record(path, record)
                     if record["status"] not in ("ok", "unsupported"):
                         not_ok += 1
-                    detail = record["error"] or "; ".join(record["anomalies"])
                     say(
                         f"{scenario} · {level} · {backend}"
                         + (f" · clients={count}" if count is not None else "")
-                        + f": {record['status']}"
-                        + (f" ({detail})" if detail else "")
+                        + f": {results.state(record)}"
                     )
     say(f"Results: {path}")
     print(path)
@@ -225,7 +228,7 @@ def _suite_cell(spec: Dict[str, Any], timeout: float) -> Dict[str, Any]:
     try:
         return _run_cell(spec, True, timeout)
     except (RuntimeError, ScenarioError) as error:
-        return _failed_record(spec, str(error))
+        return _failed_record(spec, error)
 
 
 def _write_json(path: Path, document: Dict[str, Any]) -> None:

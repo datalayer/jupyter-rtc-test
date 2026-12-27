@@ -147,9 +147,9 @@ describe('comparison', () => {
     const record = (backend: string, median: number): ResultRecord =>
       parseRecords(
         JSON.stringify({
-          schema: 1, runtime: 'python', scenario: 's', title: 'S', trouble: null, level: 'crdt', backend,
+          schema: 2, runtime: 'python', scenario: 's', title: 'S', trouble: null, level: 'crdt', backend,
           size: 'small', params: { clients: 2 }, seed: 1, repetitions: 3, warmups: 1, started_at: '',
-          status: 'ok', converged: true, expected: {}, anomalies: [], error: null,
+          status: 'ok', converged: true, expected: {}, anomalies: [], difference: null, error: null,
           metrics: { op_p50_ns: summarize([median, median + 1, median + 2]) },
         }),
       )[0];
@@ -158,6 +158,6 @@ describe('comparison', () => {
     const [row] = rows(pairs[0], ['op_p50_ns', 'join_ns']);
     expect(row.verdict).toBe('better');
     expect(row.ratio).toBeCloseTo(0.5, 1);
-    expect(() => parseRecords('{"schema":2}')).toThrow();
+    expect(() => parseRecords('{"schema":1}')).toThrow();
   });
 });

@@ -11,6 +11,7 @@ from typing import Any, Dict, List
 
 from . import results
 from .backends import BackendUnavailable, Unsupported, create_session
+from .backends.base import NotConverged
 from .runner import run_once
 from .scenarios import get_scenario
 
@@ -52,6 +53,7 @@ async def _repeat(spec: Dict[str, Any]) -> Dict[str, Any]:
         "converged": None,
         "expected": {},
         "anomalies": [],
+        "difference": None,
         "error": None,
         "metrics": {},
     }
@@ -80,6 +82,12 @@ async def _repeat(spec: Dict[str, Any]) -> Dict[str, Any]:
         record["status"] = "unsupported"
         record["error"] = str(error)
         return record
+    except NotConverged as error:
+        record["status"] = "diverged"
+        record["converged"] = False
+        record["anomalies"] = ["replicas differ"]
+        record["error"] = str(error)
+        return record
     except BaseException as error:  # loro raises bare BaseException
         if isinstance(error, (KeyboardInterrupt, SystemExit, asyncio.CancelledError)):
             raise
@@ -98,8 +106,11 @@ async def _repeat(spec: Dict[str, Any]) -> Dict[str, Any]:
                 anomalies.append(anomaly)
     record["anomalies"] = anomalies
     record["cells"] = runs[0]["cells"]
-    if not all(run["ok"] for run in runs):
-        record["status"] = "failed"
+    if not record["converged"]:
+        record["status"] = "diverged"
+    elif not all(run["ok"] for run in runs):
+        record["status"] = "wrong-value"
+        record["difference"] = next(run["difference"] for run in runs if run["difference"])
     names = runs[0]["metrics"].keys()
     record["metrics"] = {
         name: results.summarize([run["metrics"][name] for run in runs]) for name in names

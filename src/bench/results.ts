@@ -3,11 +3,15 @@
  * one `jupyter_rtc_test/bench/results.py` writes.
  */
 
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 
 export type Summary = { median: number; min: number; max: number; values: number[] };
 
-export type Status = 'ok' | 'failed' | 'error' | 'unsupported' | 'unavailable';
+/**
+ * `diverged`: the replicas did not end equal. `wrong-value`: they ended
+ * equal, on another value than expected; `difference` says how.
+ */
+export type Status = 'ok' | 'diverged' | 'wrong-value' | 'timeout' | 'error' | 'unsupported' | 'unavailable';
 
 export type ResultRecord = {
   schema: number;
@@ -28,6 +32,7 @@ export type ResultRecord = {
   converged: boolean | null;
   expected: Record<string, boolean>;
   anomalies: string[];
+  difference: string | null;
   error: string | null;
   cells?: number;
   metrics: Record<string, Summary>;

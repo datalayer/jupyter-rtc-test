@@ -2,8 +2,10 @@
 
 The room is of the `notebook` kind. The client here is a thin one that speaks
 the loro-sync protocol directly (SYNC_REQUEST, SYNC_SNAPSHOT or UPDATE,
-SYNC_DONE, then UPDATE frames): `loro_sync.client.RoomClient` takes its place
-when it exists.
+SYNC_DONE, then UPDATE frames) and does what `loro_sync.client.RoomClient`
+does with what it receives: the updates a socket gives in one turn of the
+event loop are imported together, in one pass over the document. Every frame
+is still counted.
 
 The server has a memory store and never autosaves during a run: nothing is
 persisted on either wire backend.
@@ -11,7 +13,8 @@ persisted on either wire backend.
 
 from __future__ import annotations
 
-from typing import Any, List, Optional
+import asyncio
+from typing import Any, Dict, List, Optional
 
 from ..model import Cell, Content, Replica, to_nbformat
 from .base import BackendUnavailable
@@ -34,8 +37,26 @@ class LoroProtocolSession(WireSession):
 
     backend = "loro"
 
+    def __init__(self) -> None:
+        super().__init__()
+        # Updates received and not imported yet, by client.
+        self._incoming: Dict[int, List[bytes]] = {}
+
     def _new_replica(self, peer: int) -> Replica:
         return LoroNotebookReplica(peer)
+
+    def _receive(self, client: WireClient, update: bytes) -> None:
+        pending = self._incoming.get(client.index)
+        if pending is None:
+            pending = self._incoming[client.index] = []
+            asyncio.get_running_loop().call_soon(self._import, client)
+        pending.append(update)
+
+    def _import(self, client: WireClient) -> None:
+        pending = self._incoming.pop(client.index, None)
+        if pending:
+            client.replica.apply_updates(pending)
+            self._poke()
 
     async def _hello(self, client: WireClient) -> None:
         version = client.replica.version()
@@ -51,12 +72,13 @@ class LoroProtocolSession(WireSession):
                 self.wire.down(len(frame))
             else:
                 self.wire.sync(len(frame))
-            client.replica.apply_update(frame[1:])
+            self._receive(client, frame[1:])
         elif kind == protocol.SYNC_SNAPSHOT:
             self.wire.sync(len(frame))
-            client.replica.apply_update(frame[1:])
+            self._receive(client, frame[1:])
         elif kind == protocol.SYNC_DONE:
             self.wire.sync(len(frame))
+            self._import(client)
             server_version = frame[1:]
             if client.replica.has_more_than(server_version):
                 push = protocol.encode(

@@ -130,7 +130,7 @@ def test_run_cell_records_a_matrix_cell():
         }
     )
     assert record["status"] == "ok" and record["converged"] is True
-    assert record["expected"] == {"exact": True, "unique-cell-ids": True}
+    assert record["expected"] == {"exact": True, "unique-cell-ids": True, "operations": True}
     assert len(record["metrics"]["op_p50_ns"]["values"]) == 2
     assert set(record["metrics"]) <= set(METRICS)
     assert record["metrics"]["rss_peak_bytes"]["median"] > 0
@@ -162,7 +162,7 @@ def test_cli_run_report_compare(tmp_path, capsys):
     assert [(r["scenario"], r["backend"], r["status"]) for r in records] == [
         ("sequential-typing", "yjs", "ok"),
         ("sequential-typing", "loro", "ok"),
-        ("trouble-concurrent-move", "yjs", "failed"),
+        ("trouble-concurrent-move", "yjs", "wrong-value"),
         ("trouble-concurrent-move", "loro", "ok"),
     ]
     assert records[0]["environment"]["versions"]["pycrdt"]
@@ -182,7 +182,7 @@ def test_cli_run_report_compare(tmp_path, capsys):
 def test_compare_flags_a_regression():
     def record(median, status="ok"):
         return {
-            "schema": 1, "runtime": "python", "scenario": "s", "level": "crdt", "backend": "yjs",
+            "schema": 2, "runtime": "python", "scenario": "s", "level": "crdt", "backend": "yjs",
             "params": {"clients": 2}, "seed": 1, "status": status, "anomalies": ["x"], "error": None,
             "metrics": {"op_p50_ns": results.summarize([median, median + 1, median + 2])},
         }
@@ -195,7 +195,7 @@ def test_compare_flags_a_regression():
     )
     assert flagged == 0 and "improvement" in text
     _, flagged = compare.render_pairs(
-        compare.pair_sets([record(100)], [record(100, "failed")]), "before", "after", regressions=True
+        compare.pair_sets([record(100)], [record(100, "wrong-value")]), "before", "after", regressions=True
     )
     assert flagged == 1
 

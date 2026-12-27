@@ -103,6 +103,7 @@ export async function runCell(spec: CellSpec, probes: Probes = NO_PROBES): Promi
     converged: null,
     expected: {},
     anomalies: [],
+    difference: null,
     error: null,
     metrics: {},
   };
@@ -137,8 +138,11 @@ export async function runCell(spec: CellSpec, probes: Probes = NO_PROBES): Promi
     }
   }
   record.cells = runs[0].cells;
-  if (!runs.every(run => run.ok)) {
-    record.status = 'failed';
+  if (!record.converged) {
+    record.status = 'diverged';
+  } else if (!runs.every(run => run.ok)) {
+    record.status = 'wrong-value';
+    record.difference = record.anomalies.join('; ');
   }
   for (const name of Object.keys(runs[0].metrics)) {
     record.metrics[name] = summarize(runs.map(run => run.metrics[name]));

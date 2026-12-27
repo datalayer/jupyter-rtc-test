@@ -30,7 +30,7 @@ from .scenarios import get_scenario
 
 SUITES_DIR = Path(__file__).resolve().parent.parent / "suites"
 SUITES = ("speed", "stress")
-SUITE_SCHEMA = 2
+SUITE_SCHEMA = 3
 
 BEGIN_MARKER = "<!-- BENCHMARK:BEGIN -->"
 END_MARKER = "<!-- BENCHMARK:END -->"
@@ -178,12 +178,12 @@ def run_suite(
                     record = results.blank_record(spec, "skipped", "the time budget of the run was used up")
                 else:
                     record = run_cell(spec, timeout if remaining is None else min(timeout, max(30.0, remaining)))
+                    results.log_failure(record)
                     if name == "stress" and record["status"] != "ok":
                         stopped[backend] = f"not run: {count} clients did not pass"
-                detail = record.get("error") or "; ".join(record.get("anomalies") or [])
                 say(
                     f"{name} · {entry['id']} · {level if count is None else f'{count} clients'} · {backend}: "
-                    f"{record['status']}" + (f" ({detail})" if detail else "")
+                    f"{results.state(record)}"
                 )
                 cells.append(record)
         document["entries"].append({**entry, "params": params, "cells": cells})
@@ -193,15 +193,7 @@ def run_suite(
 
 def describe(cell: Dict[str, Any]) -> str:
     """The state of a cell in a few words."""
-    status = cell["status"]
-    if status == "ok":
-        return "correct"
-    detail = cell.get("error") or "; ".join(cell.get("anomalies") or []) or status
-    if status == "failed":
-        return f"wrong result: {detail}"
-    if status == "skipped":
-        return detail
-    return f"{status}: {detail}"
+    return results.state(cell)
 
 
 def problems(document: Dict[str, Any]) -> List[str]:

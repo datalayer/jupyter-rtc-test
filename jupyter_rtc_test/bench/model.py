@@ -70,6 +70,10 @@ class Editable(ABC):
     def cell_count(self) -> int: ...
 
     @abstractmethod
+    def cell_id(self, index: int) -> str:
+        """The id of the cell at `index`, as this copy orders the cells."""
+
+    @abstractmethod
     def insert_cell(self, index: int, cell_id: str, source: str) -> None: ...
 
     @abstractmethod
@@ -154,6 +158,9 @@ class Oracle(Editable):
 
     def cell_count(self) -> int:
         return len(self.cells)
+
+    def cell_id(self, index: int) -> str:
+        return self.cells[index]["id"]
 
     def insert_cell(self, index: int, cell_id: str, source: str) -> None:
         self.cells.insert(index, make_cell(cell_id, source))

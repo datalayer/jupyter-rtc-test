@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import gc
 import json
+import logging
 import math
 import os
 import platform
@@ -21,7 +22,7 @@ from pathlib import Path
 from statistics import median
 from typing import Any, Dict, Iterable, List, Optional
 
-SCHEMA = 1
+SCHEMA = 2
 DEFAULT_RESULTS_DIR = "results"
 
 # The packages whose versions decide what a result means.
@@ -193,9 +194,51 @@ def blank_record(spec: Dict[str, Any], status: str, error: str) -> Dict[str, Any
         "converged": None,
         "expected": {},
         "anomalies": [],
+        "difference": None,
         "error": error,
         "metrics": {},
     }
+
+
+# The statuses of a record:
+# - ok: every replica and the server ended equal, on the expected value;
+# - diverged: the replicas did not end equal (or never agreed in time);
+# - wrong-value: they ended equal, on another value than the operations
+#   define; `difference` says how;
+# - timeout: the cell took longer than it may;
+# - error: it raised; unavailable, unsupported, skipped: it did not run.
+FAILURES = ("diverged", "wrong-value", "timeout", "error")
+
+logger = logging.getLogger(__name__)
+
+
+def state(record: Dict[str, Any]) -> str:
+    """The outcome of a record in a few words."""
+    status = record["status"]
+    if status == "ok":
+        return "correct"
+    if status == "wrong-value":
+        return f"converged to another value: {record.get('difference')}"
+    if status == "diverged":
+        # Measured against one replica, the value means nothing: only that they differ.
+        return "did not converge: " + (record.get("error") or "replicas differ")
+    if status in ("timeout", "skipped"):
+        return str(record.get("error"))
+    return f"{status}: {record.get('error')}"
+
+
+def log_failure(record: Dict[str, Any]) -> None:
+    """One error line for a cell that did not end correct."""
+    if record["status"] in FAILURES:
+        clients = (record.get("params") or {}).get("clients")
+        logger.error(
+            "%s · %s · %s%s: %s",
+            record["scenario"],
+            record["level"],
+            record["backend"],
+            f" · {clients} clients" if clients is not None else "",
+            state(record),
+        )
 
 
 def now() -> str:

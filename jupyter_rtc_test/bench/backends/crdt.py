@@ -36,6 +36,9 @@ class YjsCrdtReplica(YDocReplica):
     def cell_count(self) -> int:
         return len(self.cells)
 
+    def cell_id(self, index: int) -> str:
+        return self.cells[index]["id"]
+
     def insert_cell(self, index: int, cell_id: str, source: str) -> None:
         self.cells.insert(index, self._ycell(cell_id, source, []))
 
@@ -114,6 +117,9 @@ class LoroCrdtReplica(LoroDocReplica):
 
     def cell_count(self) -> int:
         return len(self.cells)
+
+    def cell_id(self, index: int) -> str:
+        return self.cells.get(index).container.get("id").value
 
     def insert_cell(self, index: int, cell_id: str, source: str) -> None:
         self._write(index, cell_id, source, [])

@@ -116,6 +116,14 @@ class LoroDocReplica(Replica):
     def apply_update(self, update: bytes) -> None:
         self.doc.import_(update)
 
+    def apply_updates(self, updates: List[bytes]) -> None:
+        """Apply what arrived together in one pass, as loro-sync's client does."""
+        if len(updates) == 1:
+            self.doc.import_(updates[0])
+        else:
+            self.doc.import_batch(updates)
+            self.doc.free_diff_calculator()
+
     def take_updates(self) -> List[bytes]:
         pending, self._pending = self._pending, []
         return pending

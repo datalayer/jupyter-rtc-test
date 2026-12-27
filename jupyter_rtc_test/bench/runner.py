@@ -13,6 +13,7 @@ import json
 import math
 import time
 from array import array
+from collections import Counter
 from typing import Any, Dict, List, Optional
 
 from .backends.base import Session, Unsupported
@@ -27,6 +28,113 @@ SETUP_STREAM = 1_000_001
 SHARED_STREAM = 1_000_002
 
 
+class Ledger:
+    """What the notebook must hold at the end, from the operations the
+    clients issued and nothing else: no CRDT, no order of delivery.
+
+    The oracle replays the operations one after the other, which is the
+    expected notebook only when nothing is concurrent. The ledger keeps what
+    is true in any order: the cells that exist (the loaded ones and every
+    inserted one, each once), and for each cell the characters its source
+    must hold (the initial ones and every one typed into it, as a multiset),
+    the initial ones in their order.
+
+    An operation whose effect depends on what it meets when it is merged
+    ends that part of the ledger: a deleted character or a replaced source
+    (two clients may delete the same character), a deleted cell (it may hold
+    what others typed). What is left is still checked.
+    """
+
+    def __init__(self) -> None:
+        self.cells: Dict[str, Counter] = {}
+        self.initial: Dict[str, str] = {}
+        self.order: List[str] = []
+        self.text_known = True
+        self.cells_known = True
+        self.order_known = True
+
+    def load(self, cells: List[Dict[str, Any]]) -> None:
+        self.cells = {cell["id"]: Counter(cell["source"]) for cell in cells}
+        self.initial = {cell["id"]: cell["source"] for cell in cells}
+        self.order = [cell["id"] for cell in cells]
+        self.text_known = self.cells_known = self.order_known = True
+
+    def typed(self, cell_id: str, text: str) -> None:
+        self.cells.setdefault(cell_id, Counter()).update(text)
+
+    def inserted(self, cell_id: str, source: str) -> None:
+        self.cells.setdefault(cell_id, Counter()).update(source)
+        self.initial.setdefault(cell_id, source)
+
+    def text_changed(self) -> None:
+        """A character was deleted or a source replaced."""
+        self.text_known = False
+
+    def cell_deleted(self) -> None:
+        self.cells_known = False
+
+    def cell_moved(self) -> None:
+        self.order_known = False
+
+    def differences(self, content: Dict[str, Any]) -> List[str]:
+        """How `content` differs from what the operations define; empty when
+        it is what they define. Duplicated cell ids are left to the
+        scenario's own `unique-cell-ids`."""
+        found: List[str] = []
+        cells = content["cells"]
+        seen = Counter(cell["id"] for cell in cells)
+        if self.cells_known:
+            missing = [cell_id for cell_id in self.cells if cell_id not in seen]
+            extra = [cell_id for cell_id in seen if cell_id not in self.cells]
+            if missing:
+                found.append(f"{_count(len(missing), 'cell')} missing ({_some(missing)})")
+            if extra:
+                found.append(f"{_count(len(extra), 'cell')} that nobody created ({_some(extra)})")
+            if self.order_known:
+                initial = set(self.order)
+                kept = [cell["id"] for cell in cells if cell["id"] in initial]
+                if len(kept) == len(self.order) and kept != self.order:
+                    found.append("the initial cells are in another order")
+        short = long = moved = 0
+        where: List[str] = []
+        for index, cell in enumerate(cells):
+            cell_id = cell["id"]
+            if not self.text_known or cell_id not in self.cells or seen[cell_id] != 1:
+                continue
+            got, wanted = Counter(cell["source"]), self.cells[cell_id]
+            lacks = sum((wanted - got).values())
+            added = sum((got - wanted).values())
+            short += lacks
+            long += added
+            if lacks or added:
+                where.append(str(index))
+            elif not _is_subsequence(self.initial.get(cell_id, ""), cell["source"]):
+                moved += 1
+                where.append(str(index))
+        if short:
+            found.append(f"{_count(short, 'character')} missing")
+        if long:
+            found.append(f"{_count(long, 'character')} that nobody typed")
+        if moved:
+            found.append(f"the initial text of {_count(moved, 'cell')} is not in its order")
+        if where:
+            found[-1] += f" in {'cell' if len(where) == 1 else 'cells'} {_some(where)}"
+        return found
+
+
+def _count(number: int, noun: str) -> str:
+    return f"{number} {noun}" + ("" if number == 1 else "s")
+
+
+def _some(names: List[str], limit: int = 3) -> str:
+    return ", ".join(names[:limit]) + (f" and {len(names) - limit} more" if len(names) > limit else "")
+
+
+def _is_subsequence(part: str, whole: str) -> bool:
+    letters = iter(whole)
+    return all(letter in letters for letter in part)
+
+
 class Run:
     """The state of one run of a scenario."""
 
@@ -35,6 +143,7 @@ class Run:
         self.session = session
         self.seed = seed
         self.oracle = Oracle()
+        self.ledger = Ledger()
         self.clients = int(scenario.params["clients"])
         self.left: set = set()
         self.offline: set = set()
@@ -49,6 +158,11 @@ class Run:
         self.reconnect_bytes = 0
         self.load_ns = 0
         self.sequence = 0
+
+    def loaded(self, cells: List[Dict[str, Any]]) -> None:
+        """Every replica holds `cells`: what is expected starts from them."""
+        self.oracle.load(cells)
+        self.ledger.load(cells)
 
     def rng(self, client: int) -> Rng:
         rng = self._rngs.get(client)
@@ -91,6 +205,7 @@ class Run:
         where = phase.get("cell", 0)
         replicas = self.session.replicas
         oracle = self.oracle
+        ledger = self.ledger
         op_ns = self.op_ns
         # With a batch, that many keystrokes are written as one update, the
         # way a burst is coalesced; an operation is then one batch.
@@ -124,6 +239,7 @@ class Run:
                             position = rng.below(length + 1)
                         edits.append((position, rng.text(chunk)))
                         length += chunk
+                    cell_id = replica.cell_id(cell)
                     start = perf_counter_ns()
                     with replica.batch():
                         for position, text in edits:
@@ -131,6 +247,7 @@ class Run:
                     op_ns.append(perf_counter_ns() - start)
                     for position, text in edits:
                         oracle.insert_text(cell, position, text)
+                        ledger.typed(cell_id, text)
                     written += size
                 for _ in range(batch if coalesce == 1 else 0):
                     count = replica.cell_count()
@@ -147,6 +264,7 @@ class Run:
                         replica.delete_text(cell, position, 1)
                         op_ns.append(perf_counter_ns() - start)
                         oracle.delete_text(cell, position, 1)
+                        ledger.text_changed()
                     else:
                         if at == "end":
                             position = length
@@ -155,10 +273,12 @@ class Run:
                         else:
                             position = rng.below(length + 1)
                         text = rng.text(chunk)
+                        cell_id = replica.cell_id(cell)
                         start = perf_counter_ns()
                         replica.insert_text(cell, position, text)
                         op_ns.append(perf_counter_ns() - start)
                         oracle.insert_text(cell, position, text)
+                        ledger.typed(cell_id, text)
             done += batch
             self.ops += batch * len(who)
             await self.settle()
@@ -201,12 +321,14 @@ class Run:
                         replica.insert_cell(index, cell_id, source)
                         op_ns.append(perf_counter_ns() - start)
                         oracle.insert_cell(index, cell_id, source)
+                        self.ledger.inserted(cell_id, source)
                     elif kind == "delete":
                         index = rng.below(count)
                         start = perf_counter_ns()
                         replica.delete_cell(index)
                         op_ns.append(perf_counter_ns() - start)
                         oracle.delete_cell(index)
+                        self.ledger.cell_deleted()
                     else:
                         source_index = rng.below(count)
                         target_index = rng.below(count)
@@ -214,6 +336,7 @@ class Run:
                         replica.move_cell(source_index, target_index)
                         op_ns.append(perf_counter_ns() - start)
                         oracle.move_cell(source_index, target_index)
+                        self.ledger.cell_moved()
             done += batch
             self.ops += batch * len(who)
             await self.settle()
@@ -270,7 +393,7 @@ class Run:
         elapsed = perf_counter_ns() - start
         self.op_ns.append(elapsed)
         self.load_ns += elapsed
-        self.oracle.load(cells)
+        self.loaded(cells)
         self.ops += 1
         await self.settle()
 
@@ -331,6 +454,7 @@ class Run:
             replica.set_source(cell, text)
             self.op_ns.append(perf_counter_ns() - start)
         self.oracle.set_source(cell, text)
+        self.ledger.text_changed()
         self.ops += len(who)
         await self.settle()
 
@@ -344,6 +468,7 @@ class Run:
             replica.move_cell(source_index, target_index)
             self.op_ns.append(perf_counter_ns() - start)
         self.oracle.move_cell(source_index, target_index)
+        self.ledger.cell_moved()
         self.ops += len(who)
         await self.settle()
 
@@ -363,7 +488,13 @@ class Run:
     # -- verdicts
 
     def check(self) -> Dict[str, Any]:
-        """Convergence, and the scenario's expectations against the oracle."""
+        """Convergence, then the value converged to: against what the
+        operations define in any order (the ledger, for every scenario) and
+        against the scenario's own expectations (the oracle).
+
+        `difference` is None when the run is correct or the replicas differ;
+        when they agree on another value than expected it says how.
+        """
         session = self.session
         online = sorted(session.connected)
         contents = [session.replicas[index].to_json() for index in online]
@@ -407,10 +538,15 @@ class Run:
                         f"({got} characters, expected {sum(wanted.values())})"
                     )
             verdicts[expectation] = ok
+        differences = self.ledger.differences(reference)
+        verdicts["operations"] = not differences
+        anomalies.extend(differences)
+        wrong = [anomaly for anomaly in anomalies if anomaly != "replicas differ"]
         return {
             "converged": converged,
             "expected": verdicts,
             "anomalies": anomalies,
+            "difference": "; ".join(wrong) if converged and wrong else None,
             "ok": converged and all(verdicts.values()),
             "cells": len(cells),
             "content_bytes": len(json.dumps(reference, separators=(",", ":"))),
@@ -473,7 +609,7 @@ async def run_once(
     rss_start = _rss_bytes()
     try:
         await session.start(run.clients, cells)
-        run.oracle.load(cells)
+        run.loaded(cells)
         wire = session.wire
         wire.reset()
         snapshot_start = len(session.replicas[0].snapshot())

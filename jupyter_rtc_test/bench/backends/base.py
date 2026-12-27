@@ -19,6 +19,10 @@ class Unsupported(Exception):
     """The backend cannot play this step of a scenario."""
 
 
+class NotConverged(Exception):
+    """The replicas did not reach the same state in time."""
+
+
 class WireStats:
     """Bytes and messages a session put on the wire.
 

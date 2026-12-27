@@ -202,8 +202,15 @@ def _how_to_read(document: Dict[str, Any], threshold: float) -> List[str]:
         )
     else:
         lines += [
-            "- **Result**: `correct` means every client and the server ended with the same notebook and no edit "
-            "was lost or doubled. Anything else is what went wrong; the levels above a failed one are not run.",
+            "- **Result**: `correct` means every client and the server ended with the same notebook, and that "
+            "notebook is the expected one. The expected one is computed from the operations the clients issued, "
+            "without any CRDT: the cells that were loaded and inserted, each once, and in each cell the characters "
+            "that were there and those typed into it, each once, the initial ones in their order. Where concurrent "
+            "characters land between the others is each library's choice and is not judged.",
+            "- **`did not converge`**: the replicas ended different from each other, or never agreed in the time "
+            "a round may take. **`converged to another value`**: they all agree, but on a notebook that is not "
+            "the expected one; what is missing or in excess follows. A timeout and an error are reported as such. "
+            "Any of these is a failure, logged when it happens; the levels above a failed one are not run.",
             "- **Measured time** is all rounds of one repetition: the edits and the wait until every replica "
             "agrees. **Time to convergence** is that wait for the last round. **Delivery** percentiles are over the rounds.",
             "- **Peak memory** is of the one process that holds the server and all the clients, interpreter included: "
@@ -373,8 +380,29 @@ def _stress_line(entry: Optional[Dict[str, Any]], metric: str, threshold: float)
     cells = _cells(entry, "stress")
     return " · ".join(
         f"{group}: {_verdict_text(cells.get((group, 'yjs')), cells.get((group, 'loro')), metric, threshold)}"
+        + _wrong_note(cells.get((group, "yjs")), cells.get((group, "loro")))
         for group in _groups(entry, "stress")
     )
+
+
+def _wrong_note(yjs: Optional[Dict[str, Any]], loro: Optional[Dict[str, Any]]) -> str:
+    """Said beside a verdict: a side whose replicas agreed on another
+    notebook than the expected one. It is not a slower run, it is a wrong one."""
+    wrong = [BACKEND_TITLES[name] for name, cell in (("yjs", yjs), ("loro", loro)) if cell and cell["status"] == "wrong-value"]
+    return f" ({' and '.join(wrong)} converged to another value)" if wrong else ""
+
+
+def _wrong_values(document: Optional[Dict[str, Any]]) -> str:
+    """Every stress cell that converged to another value than expected."""
+    if document is None:
+        return "–"
+    found = [
+        f"{BACKEND_TITLES[cell['backend']]} at {group_of(cell, 'stress')} clients, {entry['title'].lower()}: {cell.get('difference')}"
+        for entry in document["entries"]
+        for cell in entry["cells"]
+        if cell["status"] == "wrong-value"
+    ]
+    return _escape("; ".join(found)) if found else "none"
 
 
 def _limits(document: Optional[Dict[str, Any]]) -> str:
@@ -506,7 +534,9 @@ def render_summary(reports: Reports, threshold: float = DEFAULT_THRESHOLD, links
             "### Limits reached",
             "",
             "The largest number of clients with which a run ended correct: every replica equal to the server's, "
-            "no edit lost or doubled, within the time allowed. The levels above a failed one are not run.",
+            "on the notebook the operations define (no edit lost, doubled or invented), within the time allowed. "
+            "A run whose replicas agree on another notebook is a failure of its own, shown as "
+            "`converged to another value`. The levels above a failed one are not run.",
             "",
             "| Platform | Scenario | Levels run | Yjs correct up to | Loro correct up to | What stopped it |",
             "|---|---|---|---|---|---|",
@@ -618,6 +648,10 @@ def render_readme_block(reports: Reports, threshold: float = DEFAULT_THRESHOLD, 
                 ],
             )
         row("Largest level that ended correct", [_limits(reports[platform].get("stress")) for platform in platforms])
+        wrong = [_wrong_values(reports[platform].get("stress")) for platform in platforms]
+        if any(text not in ("none", "–") for text in wrong):
+            # Only when it happened: agreeing on a wrong notebook is the worst outcome.
+            row("**Converged to another value than expected**", wrong)
     row(
         "Detailed reports",
         [
