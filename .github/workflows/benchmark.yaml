@@ -1,31 +1,67 @@
 name: Benchmark
 
-# Runs the Yjs versus Loro comparison suite, keeps its JSON result as an
-# artifact, and refreshes the results section of the README on main.
+# Yjs versus Loro on three platforms, two suites each:
+#   speed  - single consumer: every operation, at three levels;
+#   stress - many concurrent consumers on one room server.
+# Each platform writes a detailed Markdown report per suite; the last job
+# writes one summary for both solutions across the platforms and, on main,
+# commits the reports under reports/ and refreshes the block at the top of
+# the README.
 
 on:
   push:
     branches: [main]
-    # The refreshed README is pushed by this workflow: it must not start it again.
+    # The reports and the README block are pushed by this workflow: they must
+    # not start it again.
     paths-ignore:
       - README.md
+      - 'reports/**'
+  pull_request:
+    paths-ignore:
+      - README.md
+      - 'reports/**'
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: benchmark
-  cancel-in-progress: false
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Windows would otherwise read and print in its legacy code page.
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
 
 jobs:
-  benchmark:
-    runs-on: ubuntu-latest
+  measure:
+    name: ${{ matrix.os }}
     # A push made by this workflow's own commit is not measured again.
     if: github.actor != 'github-actions[bot]'
-    timeout-minutes: 45
+    runs-on: ${{ matrix.os }}
+    # The two suites stop starting new cells after 13 minutes (the budget of
+    # `bench`); setup and the cell in flight fit in the rest.
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The top stress level. 100 clients are 200 sockets and, on Loro,
+          # several GiB in one process: the macOS and Windows runners have
+          # less memory and fewer cores than the Linux one, and stop at 50.
+          - os: ubuntu-latest
+            max_clients: 100
+          - os: macos-latest
+            max_clients: 50
+          - os: windows-latest
+            max_clients: 50
+    defaults:
+      run:
+        # Git Bash on Windows: one shell for the three platforms.
+        shell: bash
 
     steps:
       - name: Checkout
@@ -36,56 +72,138 @@ jobs:
         with:
           python-version: '3.13'
 
-      # The suite runs from the checkout: it needs the two stacks, not the
+      # The suites run in Python; the Node.js version is recorded in the
+      # environment of the reports.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # The suites run from the checkout: they need the two stacks, not the
       # JupyterLab extension. loro-sync 1.1.0 is the first release with the
       # rooms and the notebook model the Loro backends use; until it is on
       # PyPI this step fails, and so does the workflow.
       - name: Install the two stacks
-        run: |
-          set -eux
-          python -m pip install --upgrade pip
-          python -m pip install \
-            "pycrdt>=0.14.13" \
-            "pycrdt-websocket>=0.16.9" \
-            "jupyter_ydoc>=4.2.1" \
-            "loro>=1.10" \
-            "loro-sync>=1.1.0" \
-            websockets \
-            psutil
+        run: >-
+          python -m pip install
+          "pycrdt>=0.14.13"
+          "pycrdt-websocket>=0.16.9"
+          "jupyter_ydoc>=4.2.1"
+          "loro>=1.10"
+          "loro-sync>=1.1.0"
+          websockets
+          psutil
 
       - name: Check that both backends can run
+        run: python -c "import loro_sync.rooms, loro_sync.kinds.notebook, pycrdt.websocket, jupyter_ydoc"
+
+      # Writes ci-reports/<os>/speed.{json,md} and stress.{json,md}. Exits 1
+      # when a speed cell did not run or ended wrong, or a backend could not
+      # be measured: the reports are still written and kept. A stress level
+      # that does not converge is a result in the report, not a failure here.
+      - name: Run the speed and stress suites
+        run: >-
+          python -m jupyter_rtc_test bench
+          --platform "${{ matrix.os }}"
+          --max-clients "${{ matrix.max_clients }}"
+          --output-dir ci-reports
+
+      - name: Show the reports in the job summary
+        if: always()
         run: |
-          set -eux
-          python -c "import loro_sync.rooms, loro_sync.kinds.notebook, pycrdt.websocket, jupyter_ydoc"
+          for suite in speed stress; do
+            report="ci-reports/${{ matrix.os }}/$suite.md"
+            if [ -f "$report" ]; then
+              cat "$report" >> "$GITHUB_STEP_SUMMARY"
+              printf '\n\n' >> "$GITHUB_STEP_SUMMARY"
+            else
+              printf 'No %s report was written on %s.\n\n' "$suite" "${{ matrix.os }}" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
 
-      # Exits 1 when a cell did not run or gave a wrong result: a comparison
-      # with a side missing is not published.
-      - name: Run the suite
-        run: python -m jupyter_rtc_test suite --output benchmark.json
-
-      - name: Keep the result
+      - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: benchmark
-          path: benchmark.json
+          name: reports-${{ matrix.os }}
+          path: ci-reports/${{ matrix.os }}/
           if-no-files-found: warn
 
-      - name: Refresh the README
-        run: python -m jupyter_rtc_test readme benchmark.json --if-numbers-changed
+  summary:
+    name: Summary
+    needs: measure
+    # Also when a platform failed: what the others measured is still shown.
+    # Not for pull requests from forks, whose token cannot be trusted with
+    # this job's write permission.
+    if: >-
+      !cancelled()
+      && github.actor != 'github-actions[bot]'
+      && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
 
-      - name: Commit the README
-        if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      # One directory per platform: ci-reports/reports-<os>/.
+      - name: Fetch the reports of every platform
+        uses: actions/download-artifact@v4
+        with:
+          pattern: reports-*
+          path: ci-reports
+
+      # The summary needs Python alone: it reads the JSON results.
+      - name: Write the summary
         run: |
           set -eu
-          if git diff --quiet -- README.md; then
-            echo "The results did not change."
+          for directory in ci-reports/reports-*; do
+            [ -d "$directory" ] || continue
+            mv "$directory" "ci-reports/${directory#ci-reports/reports-}"
+          done
+          python -m jupyter_rtc_test summary ci-reports
+          cat ci-reports/SUMMARY.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: summary
+          path: ci-reports/SUMMARY.md
+
+      # Only complete results are published: every platform ran both suites.
+      - name: Publish the reports and the README block
+        if: >-
+          github.event_name != 'pull_request'
+          && github.ref == 'refs/heads/main'
+          && needs.measure.result == 'success'
+        run: |
+          set -eu
+          # reports/ holds the Markdown of the last complete run, nothing else.
+          rm -rf reports
+          mkdir reports
+          cp ci-reports/SUMMARY.md reports/
+          for directory in ci-reports/*/; do
+            platform="$(basename "$directory")"
+            mkdir "reports/$platform"
+            cp "$directory"*.md "reports/$platform/"
+          done
+          python -m jupyter_rtc_test readme ci-reports --links reports
+          git add -A -- reports README.md
+          if git diff --cached --quiet; then
+            echo "The reports did not change."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md
-          git commit -m "README: benchmark results of ${GITHUB_SHA::7}"
-          # main may have moved while the suite ran.
+          git commit -m "Benchmark reports of ${GITHUB_SHA::7}"
+          # main may have moved while the suites ran.
           git pull --rebase origin main
           git push origin HEAD:main

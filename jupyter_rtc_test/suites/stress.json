@@ -1,0 +1,91 @@
+{
+  "name": "stress",
+  "title": "Stress, many concurrent consumers",
+  "about": "N clients are connected to one room server over websockets on localhost and all edit the same notebook at once. After every round of edits the run waits until every client and the server hold the same operations.",
+  "seed": 1,
+  "repetitions": 3,
+  "warmups": 1,
+  "warmup_overrides": {
+    "clients": 2
+  },
+  "quick": {
+    "repetitions": 2,
+    "warmups": 1,
+    "clients": [
+      2,
+      10
+    ]
+  },
+  "timeout_seconds": 240,
+  "levels": [
+    "wire"
+  ],
+  "clients": [
+    2,
+    10,
+    50,
+    100
+  ],
+  "entries": [
+    {
+      "id": "same-cell",
+      "title": "Every client types in the same cell",
+      "scenario": "concurrent-typing",
+      "params": {
+        "ops": 10,
+        "round": 2
+      },
+      "quick": {
+        "ops": 10,
+        "round": 2
+      },
+      "note": "Each client types 10 characters at random positions of one cell, 2 per round: 5 rounds in which all clients edit at once. Correct means every replica is equal to the server's and the cell holds every character typed, once.",
+      "metrics": [
+        "measured_ns",
+        "throughput_ops_s",
+        "round_p50_ns",
+        "round_p95_ns",
+        "round_p99_ns",
+        "convergence_ns",
+        "op_p95_ns",
+        "wire_bytes",
+        "rss_peak_bytes",
+        "rss_retained_bytes"
+      ],
+      "headline": [
+        "measured_ns"
+      ]
+    },
+    {
+      "id": "whole-notebook",
+      "title": "Every client edits across the notebook",
+      "scenario": "concurrent-notebook",
+      "params": {
+        "ops": 10,
+        "inserts": 2,
+        "round": 2
+      },
+      "quick": {
+        "ops": 10,
+        "inserts": 2,
+        "round": 2
+      },
+      "note": "Each client types 10 characters in cells picked at random among 20, then inserts 2 cells, 2 operations per round. Correct means every replica is equal to the server's, every character typed is there once, and every inserted cell is there once.",
+      "metrics": [
+        "measured_ns",
+        "throughput_ops_s",
+        "round_p50_ns",
+        "round_p95_ns",
+        "round_p99_ns",
+        "convergence_ns",
+        "op_p95_ns",
+        "wire_bytes",
+        "rss_peak_bytes",
+        "rss_retained_bytes"
+      ],
+      "headline": [
+        "measured_ns"
+      ]
+    }
+  ]
+}

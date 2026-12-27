@@ -3,9 +3,9 @@
 One idea: **the same scenarios run against interchangeable backends and produce comparable measurements.**
 
 ```
-suite.json ─┐
-            ├─> runner ──> session (level × backend) ──> records ──> benchmark.json ──> README
-scenario ───┘     │                                          └────> results/*.jsonl ──> report, compare, dashboard
+suites/*.json ─┐
+               ├─> runner ──> session (level × backend) ──> records ──> <platform>/speed.json, stress.json ──> reports, summary, README
+scenario ──────┘     │                                          └────> results/*.jsonl ──> report, compare, dashboard
   + seed          └─ oracle: a plain list of cells that receives the same edits (the expected result)
 ```
 
@@ -46,8 +46,8 @@ Convergence is decided on **fingerprints**: the state vector and delete set of a
 | | |
 |---|---|
 | `jupyter_rtc_test/scenarios/*.json` | The scenarios, read by both runtimes. |
-| `jupyter_rtc_test/suite.json` | The entries of the comparison suite. |
-| `jupyter_rtc_test/bench/` | `rng`, `model` (replica, oracle), `scenarios`, `runner` (the steps, the checks, the metrics of one repetition), `worker` (one cell of the matrix in its own process), `results`, `metrics`, `compare`, `suite`, `cli`. |
+| `jupyter_rtc_test/suites/speed.json`, `stress.json` | The entries of the two suites. |
+| `jupyter_rtc_test/bench/` | `rng`, `model` (replica, oracle), `scenarios`, `runner` (the steps, the checks, the metrics of one repetition), `worker` (one cell of the matrix in its own process), `results`, `metrics`, `compare`, `suite` (what a suite runs), `report` (the Markdown: detailed report, summary, README table), `cli`. |
 | `jupyter_rtc_test/bench/backends/` | `docs` (the transport half per library), `crdt`, `notebook`, `inprocess`, `wire`, `wire_yjs`, `wire_loro`, `jupyter_yjs`, `jupyter_loro`. |
 | `jupyter_rtc_test/tests/` | The correctness suites: `crdt`, `notebook`, `wire`, `jupyter`, `harness`. |
 | `src/bench/` | The same harness in TypeScript for `yjs`, `@jupyter/ydoc`, `loro-crdt` and loro-sync's notebook model, at the `crdt` and `notebook` levels. |

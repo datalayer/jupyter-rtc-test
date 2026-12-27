@@ -16,9 +16,13 @@ jupyter_rtc_test/labextension
 # Version file is handled by hatchling
 jupyter_rtc_test/_version.py
 
+# Benchmark runs: local reports, what CI downloads, and the JSON beside published reports
+local-reports/
+ci-reports/
+reports/**/*.json
+
 # Integration tests
 ui-tests/test-results/
-benchmark.json
 ui-tests/playwright-report/
 
 # Created by https://www.gitignore.io/api/python

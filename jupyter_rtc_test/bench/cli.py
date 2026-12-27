@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -14,8 +16,15 @@ from .backends import BACKENDS, LEVELS
 from .compare import DEFAULT_THRESHOLD, pair_backends, pair_sets, render_pairs
 from .metrics import METRICS
 from .scenarios import ScenarioError, load_scenarios
+from .suite import SUITES
 
-COMMANDS = ("run", "suite", "readme", "report", "compare", "list")
+COMMANDS = ("bench", "suite", "summary", "readme", "run", "report", "compare", "list")
+
+# What the two suites may take together before the remaining cells are skipped, in seconds.
+BUDGET_SECONDS = 780.0
+QUICK_BUDGET_SECONDS = 120.0
+# The top stress level of a local run; CI sets its own per platform.
+LOCAL_MAX_CLIENTS = 50
 
 
 def _csv(value: str) -> List[str]:
@@ -53,24 +62,42 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--quiet", action="store_true")
 
     report = commands.add_parser("report", help="Two backends of one result set, side by side.")
-    suite = commands.add_parser("suite", help="Run the comparison suite and write one JSON file.")
-    suite.add_argument("--output", default="benchmark.json", help="The JSON file to write.")
-    suite.add_argument("--level", type=_csv, default=None, help="Levels; the suite's own by default.")
+    bench = commands.add_parser(
+        "bench", help="Run the speed and stress suites and write their Markdown reports and the summary."
+    )
+    bench.add_argument("--quick", action="store_true", help="Small sizes, few repetitions: under a minute.")
+    bench.add_argument("--suite", type=_csv, default=list(SUITES), help=f"Suites: {', '.join(SUITES)}.")
+    bench.add_argument("--output-dir", default="local-reports", help="Where the reports go.")
+    bench.add_argument("--platform", default="local", help="The name of this platform in the reports.")
+    bench.add_argument("--max-clients", type=int, default=LOCAL_MAX_CLIENTS, help="The top stress level to run.")
+    bench.add_argument("--budget", type=float, default=None, help="Seconds the suites may take together.")
+    bench.add_argument("--note", help="A few words on where this ran, shown with the results.")
+    bench.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
+    bench.add_argument("--quiet", action="store_true")
+
+    suite = commands.add_parser("suite", help="Run one suite and write one JSON file.")
+    suite.add_argument("--suite", default="speed", choices=SUITES)
+    suite.add_argument("--quick", action="store_true")
+    suite.add_argument("--output", default=None, help="The JSON file to write; <suite>.json by default.")
     suite.add_argument("--only", type=_csv, default=None, help="Suite entries; all by default.")
     suite.add_argument("--repetitions", type=int, default=None)
+    suite.add_argument("--platform", default="local")
+    suite.add_argument("--max-clients", type=int, default=LOCAL_MAX_CLIENTS)
     suite.add_argument("--note", help="A few words on where this ran, shown with the results.")
-    suite.add_argument("--timeout", type=float, default=900.0, help="Seconds one cell may take.")
     suite.add_argument("--quiet", action="store_true")
 
-    readme = commands.add_parser("readme", help="Write a suite result into the README's results section.")
-    readme.add_argument("result", help="The JSON file `suite` wrote.")
-    readme.add_argument("--readme", default="README.md")
-    readme.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
-    readme.add_argument(
-        "--if-numbers-changed",
-        action="store_true",
-        help="Leave the README alone when only the date, commit or runner would change.",
+    summary = commands.add_parser(
+        "summary", help="Write the reports and the summary from <dir>/<platform>/<suite>.json files."
     )
+    summary.add_argument("directory", help="The directory that holds one directory per platform.")
+    summary.add_argument("--output", default=None, help="The summary to write; <directory>/SUMMARY.md by default.")
+    summary.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
+
+    readme = commands.add_parser("readme", help="Write the at-a-glance results into the README's results block.")
+    readme.add_argument("directory", help="The directory that holds one directory per platform.")
+    readme.add_argument("--readme", default="README.md")
+    readme.add_argument("--links", default="reports", help="The path from the README to the published reports.")
+    readme.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
 
     report.add_argument("result_set", nargs="?", default="latest")
     report.add_argument("--base", default="yjs")
@@ -114,6 +141,8 @@ def _run_cell(spec: Dict[str, Any], isolate: bool, timeout: float) -> Dict[str, 
             [sys.executable, "-m", "jupyter_rtc_test.bench.worker", json.dumps(spec)],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
         )
     except subprocess.TimeoutExpired:
@@ -124,27 +153,7 @@ def _run_cell(spec: Dict[str, Any], isolate: bool, timeout: float) -> Dict[str, 
 
 
 def _failed_record(spec: Dict[str, Any], error: str) -> Dict[str, Any]:
-    return {
-        "schema": results.SCHEMA,
-        "runtime": "python",
-        "scenario": spec["scenario"],
-        "title": spec["scenario"],
-        "trouble": None,
-        "level": spec["level"],
-        "backend": spec["backend"],
-        "size": spec["size"],
-        "params": spec["overrides"],
-        "seed": spec["seed"],
-        "repetitions": spec["repetitions"],
-        "warmups": spec["warmups"],
-        "started_at": results.now(),
-        "status": "error",
-        "converged": None,
-        "expected": {},
-        "anomalies": [],
-        "error": error,
-        "metrics": {},
-    }
+    return results.blank_record(spec, "error", error)
 
 
 def _command_run(args: argparse.Namespace) -> int:
@@ -207,42 +216,111 @@ def _command_run(args: argparse.Namespace) -> int:
     return 1 if not_ok else 0
 
 
+def _say(quiet: bool) -> Any:
+    return (lambda *_: None) if quiet else (lambda text: print(text, file=sys.stderr, flush=True))
+
+
+def _suite_cell(spec: Dict[str, Any], timeout: float) -> Dict[str, Any]:
+    """One cell of a suite in its own process; what goes wrong is its record."""
+    try:
+        return _run_cell(spec, True, timeout)
+    except (RuntimeError, ScenarioError) as error:
+        return _failed_record(spec, str(error))
+
+
+def _write_json(path: Path, document: Dict[str, Any]) -> None:
+    from .report import write_text
+
+    write_text(path, json.dumps(document, indent=1))
+
+
+def _incomplete(found: Dict[str, List[str]]) -> int:
+    if not any(found.values()):
+        return 0
+    for name, lines in found.items():
+        if lines:
+            print(f"The {name} suite is not complete:\n  " + "\n  ".join(lines), file=sys.stderr)
+    return 1
+
+
 def _command_suite(args: argparse.Namespace) -> int:
     from .suite import problems, run_suite
 
-    say = (lambda *_: None) if args.quiet else (lambda text: print(text, file=sys.stderr, flush=True))
-
-    def run_cell(spec: Dict[str, Any]) -> Dict[str, Any]:
-        try:
-            return _run_cell(spec, True, args.timeout)
-        except (RuntimeError, ScenarioError) as error:
-            return _failed_record(spec, str(error))
-
-    document = run_suite(run_cell, args.level, args.only, args.repetitions, args.note, say)
-    output = Path(args.output)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(document, indent=1) + "\n")
+    document = run_suite(
+        _suite_cell,
+        args.suite,
+        quick=args.quick,
+        only=args.only,
+        repetitions=args.repetitions,
+        note=args.note,
+        platform=args.platform,
+        max_clients=args.max_clients,
+        say=_say(args.quiet),
+    )
+    output = Path(args.output or f"{args.suite}.json")
+    _write_json(output, document)
     print(output)
-    found = problems(document)
-    if found:
-        # A comparison with a side missing or wrong is not published.
-        print("The suite is not complete:\n  " + "\n  ".join(found), file=sys.stderr)
-        return 1
+    return _incomplete({args.suite: problems(document)})
+
+
+def _write_reports(directory: Path, threshold: float, output: Optional[Path] = None) -> Path:
+    """The detailed report beside every suite result of a directory, and the
+    summary across its platforms. Returns the summary's path."""
+    from .report import load_reports, render_report, render_summary, write_text
+
+    reports = load_reports(directory)
+    for platform, documents in reports.items():
+        for name, document in documents.items():
+            write_text(directory / platform / f"{name}.md", render_report(document, threshold))
+    summary = output or directory / "SUMMARY.md"
+    links = Path(os.path.relpath(directory, summary.parent)).as_posix()
+    write_text(summary, render_summary(reports, threshold, links))
+    return summary
+
+
+def _command_bench(args: argparse.Namespace) -> int:
+    from .suite import problems, run_suite
+
+    for name in args.suite:
+        if name not in SUITES:
+            raise SystemExit(f"Unknown suite {name!r}; there are: {', '.join(SUITES)}")
+    say = _say(args.quiet)
+    directory = Path(args.output_dir)
+    budget = args.budget or (QUICK_BUDGET_SECONDS if args.quick else BUDGET_SECONDS)
+    deadline = time.monotonic() + budget
+    found: Dict[str, List[str]] = {}
+    for name in args.suite:
+        document = run_suite(
+            _suite_cell,
+            name,
+            quick=args.quick,
+            note=args.note,
+            platform=args.platform,
+            max_clients=args.max_clients,
+            deadline=deadline,
+            say=say,
+        )
+        # Written as soon as it exists: a later suite that breaks does not lose it.
+        _write_json(directory / args.platform / f"{name}.json", document)
+        found[name] = problems(document)
+    summary = _write_reports(directory, args.threshold)
+    for name in args.suite:
+        print(directory / args.platform / f"{name}.md")
+    print(summary)
+    return _incomplete(found)
+
+
+def _command_summary(args: argparse.Namespace) -> int:
+    print(_write_reports(Path(args.directory), args.threshold, Path(args.output) if args.output else None))
     return 0
 
 
 def _command_readme(args: argparse.Namespace) -> int:
-    from .suite import numbers_changed, problems, render_block, rewrite_readme
+    from .report import load_reports, render_readme_block
+    from .suite import rewrite_readme
 
-    document = json.loads(Path(args.result).read_text())
-    found = problems(document)
-    if found:
-        raise SystemExit("This suite result is not complete:\n  " + "\n  ".join(found))
-    block = render_block(document, args.threshold)
+    block = render_readme_block(load_reports(Path(args.directory)), args.threshold, args.links)
     readme = Path(args.readme)
-    if args.if_numbers_changed and not numbers_changed(readme, block):
-        print(f"{readme}: the figures did not change")
-        return 0
     changed = rewrite_readme(readme, block)
     print(f"{readme}: {'updated' if changed else 'unchanged'}")
     return 0
@@ -322,8 +400,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = _parser().parse_args(argv)
     try:
         return {
+            "bench": _command_bench,
             "run": _command_run,
             "suite": _command_suite,
+            "summary": _command_summary,
             "readme": _command_readme,
             "report": _command_report,
             "compare": _command_compare,

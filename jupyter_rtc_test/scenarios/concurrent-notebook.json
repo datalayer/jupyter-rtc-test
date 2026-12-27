@@ -1,0 +1,63 @@
+{
+  "name": "concurrent-notebook",
+  "title": "Concurrent editing across a notebook",
+  "description": "Every client types in cells picked at random, then every client inserts cells; clients exchange their edits every few operations, so each round is a concurrent edit by all of them.",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire",
+    "jupyter"
+  ],
+  "params": {
+    "clients": 4,
+    "ops": 40,
+    "inserts": 4,
+    "round": 2,
+    "cells": 20,
+    "cell_size": 100
+  },
+  "sizes": {
+    "medium": {
+      "ops": 300,
+      "inserts": 20,
+      "clients": 8,
+      "cells": 100
+    },
+    "large": {
+      "ops": 1500,
+      "inserts": 100,
+      "clients": 16,
+      "cells": 500
+    }
+  },
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$ops",
+      "cell": "random",
+      "at": "random",
+      "round": "$round"
+    },
+    {
+      "do": "cells",
+      "who": "all",
+      "ops": "$inserts",
+      "round": "$round",
+      "mix": {
+        "insert": 1,
+        "delete": 0,
+        "move": 0
+      }
+    }
+  ],
+  "expect": [
+    "text-length",
+    "unique-cell-ids",
+    "cell-count"
+  ]
+}

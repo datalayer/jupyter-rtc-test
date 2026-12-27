@@ -1,7 +1,7 @@
 {
   "name": "cell-operations",
   "title": "Cell insert, delete and move",
-  "description": "One client inserts, deletes and moves cells; the other clients receive each change. Nothing is concurrent: this is the cost of the operations themselves.",
+  "description": "One client inserts, deletes and moves cells; the other clients receive each change. Nothing is concurrent: this is the cost of the operations themselves. The weights of the three operations are parameters: one alone measures that operation.",
   "levels": [
     "crdt",
     "notebook",
@@ -12,7 +12,10 @@
     "clients": 2,
     "ops": 300,
     "cells": 50,
-    "cell_size": 100
+    "cell_size": 100,
+    "insert": 4,
+    "delete": 3,
+    "move": 3
   },
   "sizes": {
     "medium": {
@@ -35,9 +38,9 @@
       "ops": "$ops",
       "round": 1,
       "mix": {
-        "insert": 4,
-        "delete": 3,
-        "move": 3
+        "insert": "$insert",
+        "delete": "$delete",
+        "move": "$move"
       }
     }
   ],

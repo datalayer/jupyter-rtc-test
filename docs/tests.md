@@ -47,7 +47,7 @@ npm run test:py:jupyter
 
 ## The harness
 
-The seeded generator (the same numbers in both runtimes), the scenario format, the verdicts, result sets, comparisons, the suite and the README section, the command line, and every scenario on every in-process backend.
+The seeded generator (the same numbers in both runtimes), the scenario format, the verdicts, result sets, comparisons, the command line, and every scenario on every in-process backend. `test_reports.py` covers the two suites and their Markdown with made-up figures: what each suite runs, the quick mode, a stress level that fails being a result, the time budget, the detailed report, the summary across platforms and the README table.
 
 ```bash
 npm run test:py:harness

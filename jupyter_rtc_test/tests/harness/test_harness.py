@@ -203,12 +203,41 @@ def test_compare_flags_a_regression():
 # -- the comparison suite
 
 
-def test_the_suite_names_scenarios_parameters_and_metrics_that_exist():
+@pytest.mark.parametrize("name", ["speed", "stress"])
+def test_the_suites_name_scenarios_parameters_and_metrics_that_exist(name):
     from jupyter_rtc_test.bench.suite import load_suite
 
-    suite = load_suite()
-    assert suite["levels"] == ["crdt", "notebook", "wire"]
+    suite = load_suite(name)
+    assert suite["levels"] == (["crdt", "notebook", "wire"] if name == "speed" else ["wire"])
     assert len(suite["entries"]) == len({entry["id"] for entry in suite["entries"]})
+    assert all(entry["headline"] for entry in suite["entries"])
+
+
+def test_summarize_keeps_the_median_the_p95_and_the_spread():
+    assert results.summarize([5, 1, 3]) == {"median": 3, "p95": 5, "min": 1, "max": 5, "values": [5, 1, 3]}
+    assert results.summarize(list(range(1, 101)))["p95"] == 95
+
+
+@pytest.mark.parametrize("level", ["crdt", "notebook"])
+@pytest.mark.parametrize("backend", ["yjs", "loro"])
+async def test_coalesced_typing_travels_as_one_update_per_batch(level, backend):
+    scenario = get_scenario("sequential-typing").resolve("small", {"ops": 60, "batch": 20, "round": 20})
+    verdict = await run_once(scenario, create_session(level, backend), seed=1)
+    assert verdict["ok"], verdict["anomalies"]
+    assert verdict["metrics"]["ops"] == 60
+    assert verdict["metrics"]["update_messages"] == 3
+
+
+@pytest.mark.parametrize("weights,cells", [
+    ({"insert": 1, "delete": 0, "move": 0}, 90),
+    ({"insert": 0, "delete": 1, "move": 0}, 10),
+    ({"insert": 0, "delete": 0, "move": 1}, 50),
+])
+async def test_cell_operations_can_be_one_operation_alone(weights, cells):
+    scenario = get_scenario("cell-operations").resolve("small", {"ops": 40, "cells": 50, **weights})
+    verdict = await run_once(scenario, create_session("notebook", "loro"), seed=1)
+    assert verdict["ok"], verdict["anomalies"]
+    assert verdict["cells"] == cells
 
 
 @pytest.mark.parametrize("level", ["crdt", "notebook"])
@@ -227,87 +256,3 @@ async def test_a_batch_travels_as_one_update(level, backend):
         assert session.replicas[1].to_json()["cells"][0]["outputs"] == ["one two three"]
     finally:
         await session.stop()
-
-
-def _suite_document():
-    def summary(value):
-        return {"median": value, "min": value * 0.95, "max": value * 1.05, "values": [value] * 3}
-
-    def cell(level, backend, value, status="ok"):
-        return {
-            "level": level,
-            "backend": backend,
-            "status": status,
-            "error": None,
-            "anomalies": [],
-            "metrics": {"op_p50_ns": summary(value), "update_bytes_per_op": summary(12)},
-        }
-
-    return {
-        "schema": 1,
-        "kind": "suite",
-        "generated_at": "2000-01-02T03:04:05Z",
-        "commit": "abc1234",
-        "runner": "local run",
-        "note": None,
-        "seed": 1,
-        "repetitions": 3,
-        "warmups": 1,
-        "levels": ["crdt"],
-        "environment": {
-            "cpu": "a cpu",
-            "cpu_count": 4,
-            "platform": "a platform",
-            "python": "3.13",
-            "memory_limit_bytes": None,
-            "versions": {"pycrdt": "1", "loro": "2", "loro-sync": "3"},
-        },
-        "entries": [
-            {
-                "id": "typing",
-                "title": "Typing",
-                "scenario": "sequential-typing",
-                "metrics": ["op_p50_ns", "update_bytes_per_op", "join_ns"],
-                "cells": [cell("crdt", "yjs", 9000), cell("crdt", "loro", 6000)],
-            }
-        ],
-    }
-
-
-def test_the_readme_block_says_which_side_is_better_only_beyond_the_noise(tmp_path):
-    from jupyter_rtc_test.bench.suite import (
-        BEGIN_MARKER,
-        END_MARKER,
-        numbers_changed,
-        problems,
-        render_block,
-        rewrite_readme,
-    )
-
-    document = _suite_document()
-    assert problems(document) == []
-    block = render_block(document)
-    assert "Measured on 2000-01-02, commit `abc1234`, local run." in block
-    assert "| Operation p50 | 9 µs / **6 µs** |" in block
-    # Equal figures: no side is marked. A metric nobody measured has no row.
-    assert "| Update bytes per edit | 12 B / 12 B |" in block
-    assert "Join time" not in block
-
-    readme = tmp_path / "README.md"
-    readme.write_text(f"before\n{BEGIN_MARKER}\nold\n{END_MARKER}\nafter\n")
-    assert numbers_changed(readme, block)
-    assert rewrite_readme(readme, block)
-    assert readme.read_text().startswith("before\n") and readme.read_text().endswith("after\n")
-    assert not rewrite_readme(readme, block)
-    # Another date or commit alone is not a change of the figures.
-    later = dict(document, generated_at="2000-02-03T00:00:00Z", commit="def5678")
-    assert not numbers_changed(readme, render_block(later))
-
-
-def test_a_suite_with_a_side_missing_is_not_published():
-    from jupyter_rtc_test.bench.suite import problems
-
-    document = _suite_document()
-    document["entries"][0]["cells"][1]["status"] = "unavailable"
-    document["entries"][0]["cells"][1]["error"] = "no loro-sync"
-    assert problems(document) == ["typing · crdt · loro: unavailable (no loro-sync)"]

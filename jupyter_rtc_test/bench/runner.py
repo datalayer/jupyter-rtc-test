@@ -92,13 +92,47 @@ class Run:
         replicas = self.session.replicas
         oracle = self.oracle
         op_ns = self.op_ns
+        # With a batch, that many keystrokes are written as one update, the
+        # way a burst is coalesced; an operation is then one batch.
+        coalesce = int(phase.get("batch", 1))
+        if coalesce < 1 or (coalesce > 1 and (per_round % coalesce or delete)):
+            raise ValueError("A typing round must be a multiple of its batch, without deletions")
         done = 0
         while done < total:
             batch = min(per_round, total - done)
             for client in who:
                 replica = replicas[client]
                 rng = self.rng(client)
-                for _ in range(batch):
+                written = 0
+                while coalesce > 1 and written < batch:
+                    size = min(coalesce, batch - written)
+                    count = replica.cell_count()
+                    if where == "own":
+                        cell = client % count
+                    elif where == "random":
+                        cell = rng.below(count)
+                    else:
+                        cell = min(int(where), count - 1)
+                    length = replica.text_length(cell)
+                    edits = []
+                    for _ in range(size):
+                        if at == "end":
+                            position = length
+                        elif at == "start":
+                            position = 0
+                        else:
+                            position = rng.below(length + 1)
+                        edits.append((position, rng.text(chunk)))
+                        length += chunk
+                    start = perf_counter_ns()
+                    with replica.batch():
+                        for position, text in edits:
+                            replica.insert_text(cell, position, text)
+                    op_ns.append(perf_counter_ns() - start)
+                    for position, text in edits:
+                        oracle.insert_text(cell, position, text)
+                    written += size
+                for _ in range(batch if coalesce == 1 else 0):
                     count = replica.cell_count()
                     if where == "own":
                         cell = client % count

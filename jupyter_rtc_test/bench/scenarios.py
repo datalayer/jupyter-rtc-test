@@ -128,7 +128,7 @@ def parse_scenario(data: Dict[str, Any]) -> Scenario:
 def load_scenarios(directory: Path = SCENARIOS_DIR) -> Dict[str, Scenario]:
     scenarios = {}
     for path in sorted(directory.glob("*.json")):
-        scenario = parse_scenario(json.loads(path.read_text()))
+        scenario = parse_scenario(json.loads(path.read_text(encoding="utf-8")))
         if scenario.name != path.stem:
             raise ScenarioError(f"{path.name} holds scenario {scenario.name!r}")
         scenarios[scenario.name] = scenario

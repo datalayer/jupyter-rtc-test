@@ -1,19 +1,34 @@
 # Scenarios
 
-## The suite
+## The two suites
 
-`jupyter rtc-test suite` runs the entries of [`jupyter_rtc_test/suite.json`](../jupyter_rtc_test/suite.json), each at the `crdt`, `notebook` and `wire` levels, on Yjs and on Loro, with seed 1, one warm-up and 5 repetitions.
+Both are JSON files: [`suites/speed.json`](../jupyter_rtc_test/suites/speed.json) and [`suites/stress.json`](../jupyter_rtc_test/suites/stress.json). An entry names a scenario, its parameters (`params`, and `quick` for the quick mode; `"quick": false` leaves the entry out of it), the metrics its table shows and the ones the summary shows (`headline`).
+
+### Speed, single consumer
+
+`jupyter rtc-test suite --suite speed`: each entry at the `crdt`, `notebook` and `wire` levels, on Yjs and on Loro, with seed 1, one warm-up and 5 repetitions. One client edits; a second, passive one receives.
 
 | Entry | Scenario | What it measures |
 |---|---|---|
-| `cold-open-100`, `cold-open-1000` | `large-notebook-load` | Writing a notebook of 100 or 1,000 cells, a second client opening it, the document's size, encode and decode time. |
-| `typing` | `sequential-typing` | 1,000 keystrokes: time of one, bytes of one, time to reach the other client. |
+| `cold-open-100`, `cold-open-1000` | `large-notebook-load` | Writing a notebook of 100 or 1,000 cells (load), a second client opening it (join), saving it (encode), reading it back (decode), its size. |
+| `typing` | `sequential-typing` | 1,000 keystrokes, each its own update: time of one, bytes of one, time to reach the other client, bytes on the wire. |
+| `typing-coalesced` | `sequential-typing` | The same keystrokes written 20 per update. |
 | `bulk-paste` | `bulk-paste` | 20 pastes of 5,000 characters. |
-| `cell-operations` | `cell-operations` | 300 cell inserts, deletes and moves by one client. |
+| `cell-insert`, `cell-delete`, `cell-move` | `cell-operations` | 300 inserts, 300 deletes, 300 moves, each alone. |
 | `stream-1000`, `stream-10000` | `output-streaming` | 1,000 or 10,000 output chunks, one update per chunk: updates, bytes, time. |
 | `stream-1000-batched`, `stream-10000-batched` | `output-streaming` | The same chunks written 500 at a time. |
-| `convergence` | `concurrent-typing` | Two clients typing in one cell: time until both agree, through the room server at the `wire` level. |
 | `catch-up` | `offline-reconnect` | A client back after an offline period: time and bytes to catch up. |
+
+### Stress, many concurrent consumers
+
+`jupyter rtc-test suite --suite stress`: each entry at the `wire` level with 2, 10, 50 and 100 clients (up to `--max-clients`), on Yjs and on Loro, with seed 1 and 3 repetitions. The warm-up runs the scenario with 2 clients: it takes the first use of the code out of the figures without doubling the load.
+
+| Entry | Scenario | What every client does |
+|---|---|---|
+| `same-cell` | `concurrent-typing` | Types 10 characters at random positions of the same cell, 2 per round. |
+| `whole-notebook` | `concurrent-notebook` | Types 10 characters in cells picked at random among 20, then inserts 2 cells, 2 operations per round. |
+
+After every round the run waits until every client and the server hold the same operations. At the end every replica must be equal to the server's, every character typed must be there once, and every inserted cell once. A level that does not pass is reported, and the levels above it are not run for that backend.
 
 ## All scenarios
 
@@ -45,7 +60,7 @@ A scenario is a JSON file in `jupyter_rtc_test/scenarios`, read by the Python an
 
 | Step | What it does | Options |
 |---|---|---|
-| `type` | Insert (or delete) text in a cell. | `ops`, `chunk` (characters per insert), `delete` (share of deletions), `cell` (index, `own`, `random`), `at` (`end`, `start`, `random`), `round` |
+| `type` | Insert (or delete) text in a cell. | `ops`, `chunk` (characters per insert), `delete` (share of deletions), `cell` (index, `own`, `random`), `at` (`end`, `start`, `random`), `round`, `batch` (keystrokes per update; Python runtime only) |
 | `cells` | Insert, delete and move cells. | `ops`, `mix` (`insert`, `delete`, `move` weights), `cell_size`, `round` |
 | `stream` | Append chunks to a stream output. | `ops`, `chunk`, `cell`, `round`, `batch` (chunks per update) |
 | `load` | Write a whole notebook. | `cells`, `cell_size`, `outputs`, `output_size` |
@@ -61,6 +76,6 @@ A scenario is a JSON file in `jupyter_rtc_test/scenarios`, read by the Python an
 1. Write `jupyter_rtc_test/scenarios/<name>.json`. Start from the closest one; keep the default parameters small enough to run in a second.
 2. Run it: `jupyter rtc-test run --scenario <name> --level crdt,notebook,wire`. A run that ends `failed` tells which expectation did not hold; a scenario whose point is to show such a failure goes into the table of known verdicts in `jupyter_rtc_test/tests/harness/test_scenarios.py` (and `src/__tests__/harness/harness.spec.ts`).
 3. `npm run test:py:harness` plays every scenario on every in-process backend: the new one is covered.
-4. To publish it in the comparison, add an entry to `jupyter_rtc_test/suite.json`: an `id`, a `title`, the `scenario`, its `params`, a `note` and the `metrics` to show (names from `jupyter_rtc_test/bench/metrics.py`).
+4. To publish it in the reports, add an entry to `jupyter_rtc_test/suites/speed.json` or `stress.json`: an `id`, a `title`, the `scenario`, its `params`, its `quick` parameters (or `false` to leave it out of the quick mode), a `note`, the `metrics` of its table and the `headline` ones the summary shows (names from `jupyter_rtc_test/bench/metrics.py`).
 
 A new kind of step is a method `step_<name>` of `Run` in `jupyter_rtc_test/bench/runner.py` (and `src/bench/runner.ts`), listed in `STEPS` in `scenarios.py`. A new kind of edit is a method of every replica: `jupyter_rtc_test/bench/model.py` has the interface.

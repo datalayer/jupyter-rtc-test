@@ -13,7 +13,7 @@ Two stacks that do the same job: keep the copies of a notebook that several peop
 | `wire` | A room server and its clients over websockets on localhost. | `pycrdt.websocket` | `loro_sync.rooms` |
 | `jupyter` | A Jupyter server with its collaboration extension. | `jupyter-collaboration` | not there yet |
 
-The suite measures the first three. The levels answer different questions: `crdt` is what the library costs, `notebook` adds what the notebook model does with it, `wire` adds a real server, sockets and the sync protocol.
+The speed suite measures the first three; the stress suite runs at `wire`. The levels answer different questions: `crdt` is what the library costs, `notebook` adds what the notebook model does with it, `wire` adds a real server, sockets and the sync protocol.
 
 Both sides receive **the same operations**: a scenario and a seed fix every edit, position and text, and one small random generator (mulberry32) is implemented the same way in Python and in TypeScript. Both sides are **checked**: at the end of a run every replica must hold the same content, and that content must be the expected one. A figure from a run that ended wrong is not published.
 
@@ -21,7 +21,7 @@ Each side does an operation the way its library or model offers it; where they d
 
 - Yjs has no move: a cell is deleted and inserted again as a copy, as `YNotebook` and JupyterLab do. Loro moves the list item or the tree node.
 - At the `crdt` level the cells are the library's own types: an array of maps holding a text (Yjs), a movable list of maps holding a text (Loro). At the `notebook` level the cells are what each model defines.
-- Every edit is its own update: one Yjs transaction, one Loro commit. That is what a keystroke is. For streamed output the suite also measures the coalesced case, where many chunks are written in one transaction or commit, because a server can do that.
+- Every edit is its own update: one Yjs transaction, one Loro commit. That is what a keystroke is. For typing and for streamed output the speed suite also measures the coalesced case, where many keystrokes or chunks are written in one transaction or commit, because a binding or a server can do that.
 
 ## How it is measured
 
@@ -34,15 +34,31 @@ Each side does an operation the way its library or model offers it; where they d
 Against noise:
 
 - Each cell of the matrix (an entry, a level, a backend) runs in **its own process**: memory and the garbage collector start clean.
-- A cell is **warmed up** once, then **repeated** (5 times in the suite). A collection is forced before each repetition; the collector then runs as usual and its runs are counted.
-- A figure is the **median** of the repetitions, kept with its minimum and maximum. Latencies are themselves the p50, p95 and p99 of the operations of one repetition.
+- A cell is **warmed up** once, then **repeated** (5 times in the speed suite, 3 in the stress suite). The warm-up is not counted. A collection is forced before each repetition; the collector then runs as usual and its runs are counted.
+- A figure is the **median** of the repetitions, kept with its **p95** (nearest rank: with fewer than 20 repetitions, the slowest one), its minimum and its maximum. Latencies are themselves the p50, p95 and p99 of the operations of one repetition.
 - A difference is called one only when it is larger than 10% **and** the two spreads do not overlap. Anything else is "within noise", and reports say which side is lower or higher.
+
+## Many clients at once
+
+The stress suite connects N clients (2, 10, 50, 100) to one room server over websockets and has all of them edit the same notebook in rounds: every client makes 2 edits, then the run sends them and waits until every client and the server hold the same operations. What the clients do within a round is concurrent.
+
+- **Correct** means three things held at the end of every repetition: every replica is equal to the server's; every cell's source has the length of what was typed into it (nothing lost, nothing doubled); every cell id is there once, and there are as many cells as were inserted.
+- **Time for all to agree** is the measured time of a repetition: the edits and the waits of every round. **Delivery** percentiles are over the rounds; **time to convergence** is the last round's wait. **Throughput** is edits per second over the measured time.
+- **A failure is a result.** A wait that lasts more than 60 seconds ends the run as not converged; a level that takes more than 240 seconds is recorded as timed out; a check that does not hold is recorded as a wrong result. The report shows which, and the levels above are not run for that backend.
+- **Memory** is the peak resident memory of the one process that holds the server and the N clients. The server's share is not measured apart.
+- **The top level** is 100 clients on the Linux runner and 50 on the macOS and Windows runners, which have less memory and fewer cores. The reports say which levels ran.
+
+## Platforms
+
+The same two suites run on `ubuntu-latest`, `macos-latest` and `windows-latest` in CI, with the same Python version and the same library versions. The machines differ (processor, cores, memory, the operating system's sockets and timers): compare the ratio of Yjs to Loro on each platform, not the absolute times of one platform with another's.
+
+Run time is bounded: one platform starts no new measurement after 13 minutes, and what was not measured is recorded as skipped in the report.
 
 ## Limits
 
-- **One machine, one run.** The README shows one run on one CI runner, a shared virtual machine. Compare ratios, not absolute times, and expect the small differences to move from run to run.
+- **One machine, one run.** A report is one run on one CI runner, a shared virtual machine. Compare ratios, not absolute times, and expect the small differences to move from run to run.
 - **Python bindings.** The suite measures `pycrdt` and `loro`, both Rust libraries behind Python bindings, as a Jupyter server uses them. A browser runs `yjs` in JavaScript and `loro-crdt` in WebAssembly: `npm run bench:node` measures those at the `crdt` and `notebook` levels, and its figures are not the suite's.
 - **One process at the `wire` level.** The server and the clients share a process and an event loop: times include both sides, and localhost has no latency and no loss.
-- **Small sizes.** A notebook of 1,000 cells and 10,000 output chunks are the largest cases. Larger sizes exist (`--size medium`, `large`) and are not part of the suite.
+- **Small sizes.** A notebook of 1,000 cells, 10,000 output chunks and 100 clients are the largest cases. Larger sizes exist (`--size medium`, `large`) and are not part of the suite.
 - **Not measured:** the browser (rendering, the editor bindings), the kernel, persistence to disk or a database, awareness (cursors, presence), undo, many rooms on one server, network latency, long-lived documents with months of history.
 - **Memory is coarse.** Peak memory is dominated by the interpreter and the imported libraries; only large differences mean something.

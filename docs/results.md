@@ -1,44 +1,72 @@
 # Results
 
-## The published results
+## The published reports
 
-The results section of the [README](../README.md) is written by a program from the JSON file of a suite run:
+Everything published is written by a program from the JSON result of a run:
 
-```bash
-jupyter rtc-test suite --output benchmark.json
-jupyter rtc-test readme benchmark.json
-```
+| File | Written by | What it holds |
+|---|---|---|
+| The table at the top of the [README](../README.md) | `readme` | Both solutions at a glance, one column per platform: the better side per operation at the room server level, the stress limits, links to the reports. |
+| [`reports/SUMMARY.md`](../reports/SUMMARY.md) | `summary` | Both solutions across platforms: the better side per operation and by how much at each of the three levels, the stress limits reached, the time for all clients to agree. |
+| `reports/<platform>/speed.md` | `bench`, `summary` | The speed suite on one platform: environment, then one table per operation. |
+| `reports/<platform>/stress.md` | `bench`, `summary` | The stress suite on one platform: environment, the result of every level, then one table per scenario. |
 
-The [Benchmark workflow](../.github/workflows/benchmark.yaml) does that on every push to `main`, every week, and on demand. It keeps `benchmark.json` as an artifact of the run and commits the README when the figures changed. The suite exits 1, and the workflow fails, when one cell of the matrix did not run or ended with a wrong result: a comparison with a side missing is not published.
+The [Benchmark workflow](../.github/workflows/benchmark.yaml) runs on every push to `main`, on pull requests, every week and on demand:
 
-How to read a table:
+1. One job per platform (`ubuntu-latest`, `macos-latest`, `windows-latest`) runs `bench`, shows its two reports on the run's summary page and keeps them with their JSON as the artifact `reports-<platform>`.
+2. A last job downloads the three artifacts, writes the summary, shows it on the run's summary page and keeps it as the artifact `summary`. On `main`, when every platform ran both suites, it commits `reports/` and the README table.
 
-- A cell reads **Yjs / Loro**, each the median of the repetitions.
-- The better one is in bold when the difference is larger than 10% and the two spreads do not overlap. No bold: this run cannot tell them apart.
-- The columns are the levels (see [method](./method.md)): the library alone, the notebook model, a room server over websockets. A difference at one level that is not there at the next one was absorbed by something larger, usually the network round trip.
+A platform job fails when a speed measurement did not run or ended with a wrong notebook, or when a backend could not be measured at all: its reports are still written and kept, and nothing is committed. A stress level that does not converge is a result, shown in the report, and does not fail the job.
 
-## The suite file
+Every report says where it was measured: `CI (GitHub Actions ...)` or `local run`, with the date, the commit, the machine and the versions. A platform named `local` is a developer machine. The reports in the repository come from a local run until CI has published its first complete one.
+
+## How to read a detailed report
+
+One table per scenario, one row per metric:
+
+| Column | |
+|---|---|
+| Level (speed) | `crdt`: the library alone; `notebook`: the notebook model; `wire`: a room server over websockets (see [method](./method.md)). A difference at one level that is not there at the next one was absorbed by something larger, usually the round trip. |
+| Clients (stress) | How many clients edited at once. |
+| Yjs median, Loro median | The median over the repetitions of that cell, the warm-up left out. |
+| Yjs p95, Loro p95 | The nearest-rank 95th percentile over the repetitions. With fewer than 20 repetitions (the suites run 5 and 3) that is the slowest one: read it as "the worst repetition". |
+| Loro / Yjs | The ratio of the two medians. Under 1: the Loro figure is the lower one. |
+| Better | The side with the better figure, only when the difference is larger than 10% and the spreads of the repetitions do not overlap. Empty: this run cannot tell them apart, or the row is a plain fact. |
+
+Rows named p50, p95 or p99 (operation, delivery) are percentiles over the operations or the rounds inside one repetition; the columns then give the median and p95 of that percentile over the repetitions.
+
+In the stress report the first row of each level is the **Result**: `correct` (every client and the server ended with the same notebook, no edit lost or doubled), `wrong result: ...` (it ran and a check did not hold), `error: ...` (it did not converge, timed out or broke), or `not run: N clients did not pass`.
+
+## How to read the summary
+
+A cell names the better side and by how much: `**Loro** 2×` on a time means Loro took half the time, on a size half the bytes. `≈` means the difference is under 10% or within the spread of the repetitions. `–` means not measured there. `**Yjs** only` means the other side gave no figure at that level. The row **Better in** counts the rows of the table each side is better in, per platform.
+
+Do not compare absolute times across platforms: the machines differ. Compare the ratios.
+
+## The result file
+
+`bench` writes `<output-dir>/<platform>/speed.json` and `stress.json`; `suite` writes one of them.
 
 ```json
 {
-  "schema": 1, "kind": "suite",
+  "schema": 2, "kind": "suite", "suite": "speed", "mode": "full", "platform": "ubuntu-latest",
   "generated_at": "...", "commit": "abc1234", "runner": "GitHub Actions ubuntu24 X64",
-  "seed": 1, "repetitions": 5, "warmups": 1,
-  "levels": ["crdt", "notebook", "wire"], "backends": ["yjs", "loro"],
+  "seed": 1, "repetitions": 5, "warmups": 1, "duration_seconds": 0,
+  "levels": ["crdt", "notebook", "wire"], "clients": null, "backends": ["yjs", "loro"],
   "environment": {
-    "python": "3.13", "platform": "...", "cpu": "...", "cpu_count": 4,
+    "python": "3.13", "node": "22", "platform": "...", "cpu": "...", "cpu_count": 4,
     "memory_bytes": 0, "memory_limit_bytes": null,
     "versions": { "pycrdt": "...", "pycrdt-websocket": "...", "jupyter-ydoc": "...", "loro": "...", "loro-sync": "..." }
   },
   "entries": [
     {
       "id": "typing", "title": "...", "scenario": "sequential-typing", "params": { "ops": 1000 },
-      "metrics": ["op_p50_ns", "..."],
+      "metrics": ["op_p50_ns", "..."], "headline": ["op_p50_ns"],
       "cells": [
         {
           "level": "crdt", "backend": "yjs", "status": "ok", "converged": true,
-          "expected": { "exact": true }, "anomalies": [],
-          "metrics": { "op_p50_ns": { "median": 9000, "min": 8800, "max": 9400, "values": [9000, 8800, 9400, 9100, 8900] } }
+          "expected": { "exact": true }, "anomalies": [], "error": null,
+          "metrics": { "op_p50_ns": { "median": 9000, "p95": 9400, "min": 8800, "max": 9400, "values": [9000, 8800, 9400, 9100, 8900] } }
         }
       ]
     }
@@ -46,14 +74,17 @@ How to read a table:
 }
 ```
 
-`status` is `ok`, `failed` (it ran and a check did not hold: `anomalies` says which), `error`, `unsupported` (the scenario has no meaning at that level) or `unavailable` (the backend is missing). Every cell holds every metric, not only the ones the README shows.
+In the stress file `clients` is the list of levels run, `clients_defined` the levels of the suite, and each cell has its number of clients in `params.clients`.
+
+`status` is `ok`, `failed` (it ran and a check did not hold: `anomalies` says which), `error` (it did not converge, timed out or broke: `error` says which), `skipped` (a level above a failed one, or the time budget was used up), `unsupported` (the scenario has no meaning at that level) or `unavailable` (the backend is missing). Every cell holds every metric, not only the ones the reports show. `headline` lists the metrics the summary shows for an entry.
 
 ## Metrics
 
 | Metric | What it is |
 |---|---|
 | Operation p50, p95, p99 | Time of one local edit: the call into the library or model. With batched streaming, of one batch. |
-| Delivery p50, p95; time to convergence | Time for a round of edits to reach every replica; for the last round. |
+| Delivery p50, p95, p99; time to convergence | Time for a round of edits to reach every replica; for the last round. |
+| Throughput | Edits per second over the measured time. |
 | Measured time | Edits, deliveries, joins and catch-ups added up, without the harness. |
 | Update messages, update bytes, update bytes per edit | What the clients sent. |
 | Bytes on the wire | Updates, the server's fan-out, initial syncs and catch-ups. |
@@ -62,7 +93,7 @@ How to read a table:
 | Catch-up time, catch-up bytes | A returning client and the room exchanging what each missed. |
 | Document size, growth | The document as the library persists it, at the end; minus its size before the run. |
 | Encode time, decode time | Encoding that document; reading it into a new, empty document. |
-| CPU time, memory retained, peak memory | Of the process, harness included. |
+| CPU time, memory retained, peak memory | Of the process, harness included. At the `wire` level and in the stress suite that process holds the server and every client. |
 
 `jupyter_rtc_test/bench/metrics.py` has the full table with units.
 

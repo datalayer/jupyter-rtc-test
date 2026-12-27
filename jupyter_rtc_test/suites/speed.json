@@ -1,0 +1,347 @@
+{
+  "name": "speed",
+  "title": "Speed, single consumer",
+  "about": "One client edits; a second, passive client receives, so that the delivery of each edit can be timed. Nothing is concurrent: this is the cost of each operation.",
+  "seed": 1,
+  "repetitions": 5,
+  "warmups": 1,
+  "quick": {
+    "repetitions": 3,
+    "warmups": 1
+  },
+  "timeout_seconds": 300,
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire"
+  ],
+  "entries": [
+    {
+      "id": "cold-open-100",
+      "title": "Open a notebook of 100 cells",
+      "scenario": "large-notebook-load",
+      "params": {
+        "cells": 100
+      },
+      "quick": {},
+      "note": "One client writes the notebook (load), a second one opens it (join). Each cell has 400 characters of source and one output of 400 characters. Encode is the save of the whole document, decode its read into an empty one.",
+      "metrics": [
+        "load_ns",
+        "join_ns",
+        "join_bytes",
+        "snapshot_bytes",
+        "snapshot_encode_ns",
+        "snapshot_decode_ns"
+      ],
+      "headline": [
+        "join_ns",
+        "snapshot_encode_ns",
+        "snapshot_bytes"
+      ]
+    },
+    {
+      "id": "cold-open-1000",
+      "title": "Open a notebook of 1,000 cells",
+      "scenario": "large-notebook-load",
+      "params": {
+        "cells": 1000
+      },
+      "quick": false,
+      "note": "The same with 1,000 cells.",
+      "metrics": [
+        "load_ns",
+        "join_ns",
+        "join_bytes",
+        "snapshot_bytes",
+        "snapshot_encode_ns",
+        "snapshot_decode_ns",
+        "rss_peak_bytes"
+      ],
+      "headline": [
+        "load_ns",
+        "join_ns"
+      ]
+    },
+    {
+      "id": "typing",
+      "title": "Typing, one keystroke per update",
+      "scenario": "sequential-typing",
+      "params": {
+        "ops": 1000
+      },
+      "quick": {
+        "ops": 200
+      },
+      "note": "1,000 keystrokes at the end of a cell, each its own update; a second, passive client receives each one.",
+      "metrics": [
+        "op_p50_ns",
+        "op_p95_ns",
+        "update_bytes_per_op",
+        "round_p50_ns",
+        "round_p95_ns",
+        "wire_bytes",
+        "snapshot_growth_bytes"
+      ],
+      "headline": [
+        "op_p50_ns",
+        "round_p50_ns",
+        "update_bytes_per_op"
+      ]
+    },
+    {
+      "id": "typing-coalesced",
+      "title": "Typing, coalesced",
+      "scenario": "sequential-typing",
+      "params": {
+        "ops": 1000,
+        "batch": 20,
+        "round": 20
+      },
+      "quick": {
+        "ops": 200,
+        "batch": 20,
+        "round": 20
+      },
+      "note": "The same 1,000 keystrokes written 20 at a time in one transaction (Yjs) or one commit (Loro), as a binding or a server that coalesces a burst does. An operation is one batch of 20.",
+      "metrics": [
+        "update_messages",
+        "update_bytes",
+        "wire_bytes",
+        "measured_ns",
+        "op_p50_ns",
+        "op_p95_ns",
+        "round_p50_ns",
+        "round_p95_ns"
+      ],
+      "headline": [
+        "measured_ns",
+        "update_bytes"
+      ]
+    },
+    {
+      "id": "bulk-paste",
+      "title": "Bulk paste",
+      "scenario": "bulk-paste",
+      "params": {},
+      "quick": {},
+      "note": "20 pastes of 5,000 characters at random positions of a cell.",
+      "metrics": [
+        "op_p50_ns",
+        "op_p95_ns",
+        "update_bytes_per_op",
+        "round_p50_ns",
+        "snapshot_growth_bytes"
+      ],
+      "headline": [
+        "op_p50_ns"
+      ]
+    },
+    {
+      "id": "cell-insert",
+      "title": "Insert cells",
+      "scenario": "cell-operations",
+      "params": {
+        "ops": 300,
+        "insert": 1,
+        "delete": 0,
+        "move": 0
+      },
+      "quick": {
+        "ops": 100,
+        "insert": 1,
+        "delete": 0,
+        "move": 0
+      },
+      "note": "300 cells inserted at random positions of a notebook of 50 cells, by one client.",
+      "metrics": [
+        "op_p50_ns",
+        "op_p95_ns",
+        "update_bytes_per_op",
+        "round_p50_ns",
+        "round_p95_ns",
+        "snapshot_growth_bytes"
+      ],
+      "headline": [
+        "op_p50_ns"
+      ]
+    },
+    {
+      "id": "cell-delete",
+      "title": "Delete cells",
+      "scenario": "cell-operations",
+      "params": {
+        "ops": 300,
+        "cells": 350,
+        "insert": 0,
+        "delete": 1,
+        "move": 0
+      },
+      "quick": {
+        "ops": 100,
+        "cells": 150,
+        "insert": 0,
+        "delete": 1,
+        "move": 0
+      },
+      "note": "300 cells deleted at random positions of a notebook of 350 cells, by one client.",
+      "metrics": [
+        "op_p50_ns",
+        "op_p95_ns",
+        "update_bytes_per_op",
+        "round_p50_ns",
+        "round_p95_ns",
+        "snapshot_growth_bytes"
+      ],
+      "headline": [
+        "op_p50_ns"
+      ]
+    },
+    {
+      "id": "cell-move",
+      "title": "Move cells",
+      "scenario": "cell-operations",
+      "params": {
+        "ops": 300,
+        "insert": 0,
+        "delete": 0,
+        "move": 1
+      },
+      "quick": {
+        "ops": 100,
+        "insert": 0,
+        "delete": 0,
+        "move": 1
+      },
+      "note": "300 moves between random positions of a notebook of 50 cells, by one client. Yjs has no move: the cell is deleted and inserted again as a copy.",
+      "metrics": [
+        "op_p50_ns",
+        "op_p95_ns",
+        "update_bytes_per_op",
+        "round_p50_ns",
+        "round_p95_ns",
+        "snapshot_growth_bytes"
+      ],
+      "headline": [
+        "op_p50_ns"
+      ]
+    },
+    {
+      "id": "stream-1000",
+      "title": "Streamed output, one update per chunk",
+      "scenario": "output-streaming",
+      "params": {
+        "ops": 1000
+      },
+      "quick": {
+        "ops": 200
+      },
+      "note": "1,000 chunks of 40 characters appended to one stream output; every chunk is its own update.",
+      "metrics": [
+        "update_messages",
+        "update_bytes",
+        "wire_bytes",
+        "measured_ns",
+        "op_p50_ns",
+        "op_p95_ns",
+        "round_p50_ns",
+        "round_p95_ns"
+      ],
+      "headline": [
+        "measured_ns",
+        "update_bytes"
+      ]
+    },
+    {
+      "id": "stream-1000-batched",
+      "title": "Streamed output, coalesced",
+      "scenario": "output-streaming",
+      "params": {
+        "ops": 1000,
+        "batch": 500,
+        "round": 500
+      },
+      "quick": {
+        "ops": 200,
+        "batch": 100,
+        "round": 100
+      },
+      "note": "The same 1,000 chunks written 500 at a time in one transaction (Yjs) or one commit (Loro), as a server that coalesces a burst does.",
+      "metrics": [
+        "update_messages",
+        "update_bytes",
+        "wire_bytes",
+        "measured_ns",
+        "round_p50_ns"
+      ],
+      "headline": [
+        "measured_ns"
+      ]
+    },
+    {
+      "id": "stream-10000",
+      "title": "Long streamed output, one update per chunk",
+      "scenario": "output-streaming",
+      "params": {
+        "ops": 10000
+      },
+      "quick": false,
+      "note": "10,000 chunks of 40 characters, every chunk its own update.",
+      "metrics": [
+        "update_messages",
+        "update_bytes",
+        "wire_bytes",
+        "measured_ns",
+        "op_p50_ns",
+        "op_p95_ns",
+        "round_p50_ns",
+        "round_p95_ns"
+      ],
+      "headline": [
+        "measured_ns"
+      ]
+    },
+    {
+      "id": "stream-10000-batched",
+      "title": "Long streamed output, coalesced",
+      "scenario": "output-streaming",
+      "params": {
+        "ops": 10000,
+        "batch": 500,
+        "round": 500
+      },
+      "quick": false,
+      "note": "The same 10,000 chunks written 500 at a time.",
+      "metrics": [
+        "update_messages",
+        "update_bytes",
+        "wire_bytes",
+        "measured_ns",
+        "round_p50_ns"
+      ],
+      "headline": [
+        "measured_ns"
+      ]
+    },
+    {
+      "id": "catch-up",
+      "title": "Catch-up after an offline period",
+      "scenario": "offline-reconnect",
+      "params": {
+        "ops": 500
+      },
+      "quick": {
+        "ops": 100
+      },
+      "note": "Three clients each type 500 characters in their own cell while one of them is offline; it then reconnects and both sides catch up.",
+      "metrics": [
+        "reconnect_ns",
+        "reconnect_bytes",
+        "snapshot_bytes"
+      ],
+      "headline": [
+        "reconnect_ns",
+        "reconnect_bytes"
+      ]
+    }
+  ]
+}

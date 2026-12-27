@@ -140,6 +140,9 @@ export class Run {
     const deletion = Number(phase.delete ?? 0);
     const at = phase.at ?? 'random';
     const where = phase.cell ?? 0;
+    if (Number(phase.batch ?? 1) !== 1) {
+      throw new Unsupported('Batched typing runs in the Python harness');
+    }
     const replicas = this.session.replicas;
     const oracle = this.oracle;
     const opNs = this.opNs;

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import resource
 import sys
 from typing import Any, Dict, List
 
@@ -16,9 +15,20 @@ from .runner import run_once
 from .scenarios import get_scenario
 
 
-def _peak_rss_bytes() -> int:
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return peak if sys.platform == "darwin" else peak * 1024
+def _allow_many_sockets() -> None:
+    """Raise the limit of open files to what the system allows: a stress
+    level holds two sockets per client, and macOS starts at 256."""
+    try:
+        import resource
+    except ImportError:  # Windows has no such limit
+        return
+    try:
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        wanted = 4096 if hard == resource.RLIM_INFINITY else min(4096, hard)
+        if soft < wanted:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (wanted, hard))
+    except (OSError, ValueError):
+        pass
 
 
 async def _repeat(spec: Dict[str, Any]) -> Dict[str, Any]:
@@ -49,9 +59,16 @@ async def _repeat(spec: Dict[str, Any]) -> Dict[str, Any]:
         record["status"] = "unsupported"
         record["error"] = f"Scenario {scenario.name} is not defined at the {level} level"
         return record
+    # A warm-up may run a lighter variant (a stress level warms up with few
+    # clients): what it excludes is the first use of the code, not the load.
+    warmup = scenario
+    if spec.get("warmup_overrides"):
+        warmup = get_scenario(spec["scenario"]).resolve(
+            spec.get("size", "small"), {**(spec.get("overrides") or {}), **spec["warmup_overrides"]}
+        )
     try:
         for _ in range(record["warmups"]):
-            await run_once(scenario, create_session(level, backend), seed)
+            await run_once(warmup, create_session(level, backend), seed)
         runs: List[Dict[str, Any]] = []
         for _ in range(record["repetitions"]):
             runs.append(await run_once(scenario, create_session(level, backend), seed))
@@ -87,7 +104,7 @@ async def _repeat(spec: Dict[str, Any]) -> Dict[str, Any]:
     record["metrics"] = {
         name: results.summarize([run["metrics"][name] for run in runs]) for name in names
     }
-    record["metrics"]["rss_peak_bytes"] = results.summarize([_peak_rss_bytes()])
+    record["metrics"]["rss_peak_bytes"] = results.summarize([results.peak_rss_bytes()])
     return record
 
 
@@ -97,6 +114,7 @@ def run_cell(spec: Dict[str, Any]) -> Dict[str, Any]:
 
 def main() -> None:
     spec = json.loads(sys.argv[1])
+    _allow_many_sockets()
     record = run_cell(spec)
     sys.stdout.write(json.dumps(record, separators=(",", ":")) + "\n")
 

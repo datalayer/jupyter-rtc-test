@@ -1,7 +1,7 @@
 {
   "name": "sequential-typing",
   "title": "Sequential typing",
-  "description": "One client types at the end of a cell, one character at a time; every keystroke is delivered to the other clients before the next one.",
+  "description": "One client types at the end of a cell, one character at a time; every keystroke is delivered to the other clients before the next one. With a batch, that many keystrokes are written as one update, the way an editor binding or a server coalesces a burst.",
   "levels": [
     "crdt",
     "notebook",
@@ -12,7 +12,9 @@
     "clients": 2,
     "ops": 300,
     "cells": 1,
-    "cell_size": 0
+    "cell_size": 0,
+    "batch": 1,
+    "round": 1
   },
   "sizes": {
     "medium": {
@@ -35,7 +37,8 @@
       "ops": "$ops",
       "cell": 0,
       "at": "end",
-      "round": 1
+      "round": "$round",
+      "batch": "$batch"
     }
   ],
   "expect": [
