@@ -1,6 +1,6 @@
 # Develop
 
-You need [Miniconda](https://docs.conda.io/en/latest/miniconda.html) up-and-running on your machine.
+You need [conda](https://docs.conda.io/en/latest/conda.html) up-and-running on your machine.
 
 Clone the `jupyter-rtc-test` repository.
 
@@ -12,7 +12,7 @@ git clone https://github.com/datalayer/jupyter-rtc-test.git && \
 If you already have created a conda/mamba environment with name `jupyter-rtc-test`, please remove it.
 
 ```bash
-micromamba deactivate && \
+conda deactivate && \
   make env-rm
 ```
 
@@ -20,7 +20,7 @@ Create a new conda environment.
 
 ```bash
 make env && \
-  micromamba activate jupyter-rtc-test
+  conda activate jupyter-rtc-test
 ```
 
 ## Install and Build
@@ -28,13 +28,13 @@ make env && \
 Install the JavaScript dependencies.
 
 ```bash
-yarn install
+npm install
 ```
 
 Build the JavaScript code.
 
 ```bash
-yarn build
+npm run build
 ```
 
 Install the Python package.

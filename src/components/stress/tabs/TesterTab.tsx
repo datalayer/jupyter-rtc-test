@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Blankslate } from '@primer/react/drafts';    
+import { Blankslate } from '@primer/react/experimental';    
 import { Doc } from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { ICodeCell } from '@jupyterlab/nbformat';
@@ -7,7 +7,7 @@ import { YNotebook } from '@jupyter/ydoc';
 import useWebSocket, { ReadyState } from 'react-use-websocket';
 import { useInterval } from 'usehooks-ts';
 import styled from 'styled-components';
-import { Button, Box, Heading, ActionMenu, ActionList, Text, Spinner, Label, Pagehead, Timeline, Octicon } from '@primer/react';
+import { Button, Box, Heading, ActionMenu, ActionList, Text, Spinner, Label, PageHeader, Timeline, Octicon } from '@primer/react';
 import { Slider, CloseableFlash } from "@datalayer/primer-addons";
 import { AlertIcon, BookIcon, GitCommitIcon } from '@primer/octicons-react';
 import { PauseIcon, RestartIcon, PythonIcon, NodeJsIcon, JupyterServerIcon, BrowserIcon, JupyterIcon } from "@datalayer/icons-react";
@@ -249,7 +249,7 @@ const TesterTab = (): JSX.Element => {
         </ActionMenu.Overlay>
       </ActionMenu>
       { scenario &&
-        <Pagehead><b>{scenario.name}</b></Pagehead>
+        <PageHeader><b>{scenario.name}</b></PageHeader>
       }
       <div style={GRID}>
         <div style={{ gridColumn: 'span 3' }}>

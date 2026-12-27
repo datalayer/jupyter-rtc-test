@@ -1,12 +1,12 @@
 [build-system]
-requires = ["hatchling==1.21.1", "jupyterlab==4.2.5", "hatch-nodejs-version"]
+requires = ["hatchling>=1.21", "jupyterlab>=4.6,<5", "hatch-nodejs-version>=0.3.2"]
 build-backend = "hatchling.build"
 
 [project]
 name = "jupyter_rtc_test"
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 classifiers = [
     "Framework :: Jupyter",
     "Framework :: Jupyter :: JupyterLab",
@@ -19,19 +19,24 @@ classifiers = [
     "License :: OSI Approved :: BSD License",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
 ]
 dependencies = [
-    "jupyter_collaboration==1.1.0",
-    "jupyter_server>=2.0,<3",
-    "jupyter_ydoc==1.1.0a0",
-    "jupyterlab==4.2.5",
+    "jupyter-collaboration>=5.0.4",
+    "jupyter_server>=2.10,<3",
+    "jupyter-server-ydoc>=3.0.4",
+    "jupyter_ydoc>=4.2.1",
+    "jupyterlab>=4.6,<5",
+    "loro>=1.10",
+    "loro-sync>=1.0.9",
+    "pycrdt>=0.14.13",
+    "pycrdt-store>=0.1.5",
+    "pycrdt-websocket>=0.16.9",
     "uvicorn",
     "websockets",
-    "y_py==0.6.0",
-    "ypy_websocket===0.12.1",
 ]
 dynamic = ["version", "description", "authors", "urls", "keywords"]
 
