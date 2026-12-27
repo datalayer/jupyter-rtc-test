@@ -11,26 +11,26 @@
 
 | | `ubuntu-latest` | `macos-latest` | `windows-latest` |
 |---|---|---|---|
-| Measured on | CI (GitHub Actions ubuntu26 X64), 2026-12-27, commit `6d9b86d`, AMD EPYC 9V45 96-Core Processor | CI (GitHub Actions macos26 ARM64), 2026-12-27, commit `6d9b86d`, Apple M1 (Virtual) | CI (GitHub Actions win25-vs2026 X64), 2026-12-27, commit `6d9b86d`, AMD EPYC 9V74 80-Core Processor |
+| Measured on | CI (GitHub Actions ubuntu26 X64), 2026-12-27, commit `26ecc71`, AMD EPYC 7763 64-Core Processor | CI (GitHub Actions macos26 ARM64), 2026-12-27, commit `26ecc71`, Apple M1 (Virtual) | CI (GitHub Actions win25-vs2026 X64), 2026-12-27, commit `26ecc71`, AMD EPYC 9V45 96-Core Processor |
 | **Speed, single consumer** (room server, websockets) |  |  |  |
-| Open a notebook of 100 cells: join time | **Yjs** 1.5× | ≈ | ≈ |
-| Open a notebook of 1,000 cells: load time | **Yjs** 1.1× | ≈ | ≈ |
-| Typing, one keystroke per update: operation p50 | **Loro** 2.7× | ≈ | **Yjs** 1.4× |
-| Typing, coalesced: measured time | **Loro** 2.4× | **Loro** 2× | **Loro** 1.6× |
+| Open a notebook of 100 cells: join time | **Yjs** 1.5× | ≈ | **Yjs** 1.5× |
+| Open a notebook of 1,000 cells: load time | **Loro** 1.2× | ≈ | ≈ |
+| Typing, one keystroke per update: operation p50 | **Loro** 1.6× | ≈ | **Loro** 1.1× |
+| Typing, coalesced: measured time | **Loro** 1.9× | **Loro** 1.7× | **Loro** 1.8× |
 | Bulk paste: operation p50 | ≈ | ≈ | **Yjs** 1.4× |
-| Insert cells: operation p50 | ≈ | **Yjs** 1.4× | **Yjs** 1.4× |
-| Delete cells: operation p50 | **Yjs** 1.5× | **Yjs** 2.3× | **Yjs** 2.3× |
-| Move cells: operation p50 | **Loro** 8.2× | **Loro** 5.5× | **Loro** 4.1× |
-| Streamed output, one update per chunk: measured time | **Loro** 2.7× | **Loro** 2× | **Loro** 1.8× |
-| Streamed output, coalesced: measured time | **Loro** 3.8× | **Loro** 4.7× | **Loro** 4.3× |
-| Long streamed output, one update per chunk: measured time | **Loro** 6.7× | **Loro** 6.7× | **Loro** 4.4× |
-| Long streamed output, coalesced: measured time | **Loro** 4.9× | **Loro** 3.9× | **Loro** 5× |
-| Catch-up after an offline period: catch-up time | **Yjs** 2.2× | **Yjs** 2.2× | **Yjs** 2× |
-| Better in | Loro 7, Yjs 4, ≈ 2 | Loro 6, Yjs 3, ≈ 4 | Loro 6, Yjs 5, ≈ 2 |
+| Insert cells: operation p50 | **Yjs** 1.2× | **Yjs** 1.8× | **Yjs** 1.2× |
+| Delete cells: operation p50 | **Yjs** 2× | **Yjs** 1.5× | **Yjs** 1.8× |
+| Move cells: operation p50 | **Loro** 5.5× | **Loro** 3.6× | **Loro** 5.2× |
+| Streamed output, one update per chunk: measured time | **Loro** 2.1× | **Loro** 1.9× | **Loro** 2.2× |
+| Streamed output, coalesced: measured time | **Loro** 4.2× | **Loro** 5.3× | **Loro** 4.4× |
+| Long streamed output, one update per chunk: measured time | **Loro** 4.9× | **Loro** 6.5× | **Loro** 5× |
+| Long streamed output, coalesced: measured time | **Loro** 4.8× | **Loro** 4.9× | **Loro** 5× |
+| Catch-up after an offline period: catch-up time | **Yjs** 2.2× | **Yjs** 2× | **Yjs** 2.1× |
+| Better in | Loro 8, Yjs 4, ≈ 1 | Loro 6, Yjs 3, ≈ 4 | Loro 7, Yjs 5, ≈ 1 |
 | **Stress, many concurrent consumers** (time for all to agree, by number of clients) |  |  |  |
-| Every client types in the same cell | 2: **Loro** 1.3× · 10: **Yjs** 2.3× · 50: **Yjs** only · 100: **Yjs** only | 2: **Loro** 1.6× · 10: **Yjs** 1.4× · 50: **Yjs** 36× | 2: ≈ · 10: **Yjs** 1.9× · 50: **Yjs** 37× |
-| Every client edits across the notebook | 2: **Loro** 1.3× · 10: **Yjs** 1.6× · 50: **Yjs** only · 100: **Yjs** only | 2: **Yjs** 1.5× · 10: **Yjs** 1.9× · 50: **Yjs** only | 2: ≈ · 10: **Yjs** 1.4× · 50: **Yjs** 33× |
-| Largest level that ended correct | Yjs 100, Loro 10 (of 2, 10, 50, 100) | Yjs 50, Loro 10 (of 2, 10, 50) | Yjs 50, Loro 50 (of 2, 10, 50) |
+| Every client types in the same cell | 2: **Loro** 1.4× · 10: **Yjs** 1.8× · 50: **Yjs** only · 100: **Yjs** only | 2: ≈ · 10: **Yjs** 2.9× · 50: **Yjs** only | 2: **Loro** 1.2× · 10: **Yjs** 2.2× · 50: **Yjs** 59× |
+| Every client edits across the notebook | 2: **Loro** 1.3× · 10: **Yjs** 1.4× · 50: **Yjs** only · 100: neither | 2: **Loro** 1.3× · 10: **Yjs** 1.6× · 50: **Yjs** only | 2: **Loro** 1.2× · 10: **Yjs** 1.2× · 50: **Yjs** only |
+| Largest level that ended correct | Yjs 50, Loro 10 (of 2, 10, 50, 100) | Yjs 50, Loro 10 (of 2, 10, 50) | Yjs 50, Loro 10 (of 2, 10, 50) |
 | Detailed reports | [speed](reports/ubuntu-latest/speed.md) · [stress](reports/ubuntu-latest/stress.md) | [speed](reports/macos-latest/speed.md) · [stress](reports/macos-latest/stress.md) | [speed](reports/windows-latest/speed.md) · [stress](reports/windows-latest/stress.md) |
 
 Every figure, with medians and p95, is in the detailed reports; [the summary](reports/SUMMARY.md) has the three levels of the speed suite and the stress limits. A column named `local` was measured on a developer machine, not in CI.
