@@ -9,6 +9,8 @@
 <!-- BENCHMARK:BEGIN -->
 **Yjs versus Loro at a glance.** A cell names the side with the better figure and by how much: the ratio of the two medians (**Loro** 2× on a time means Loro took half the time; on a size, half the bytes). `≈` means the difference is under 10% or within the spread of the repetitions: that run cannot tell them apart. `–` means not measured there.
 
+**Overall, over 3 platforms:** with a single consumer **Loro** is the faster one (ahead in 20 of 39 comparisons, Yjs in 13, 6 too close to call); with many concurrent consumers, at the largest level reached, **Yjs** is the faster one (ahead in 6 of 6 comparisons, Loro in 0).
+
 | | `ubuntu-latest` | `macos-latest` | `windows-latest` |
 |---|---|---|---|
 | Measured on | CI (GitHub Actions ubuntu26 X64), 2026-12-27, commit `2c59516`, AMD EPYC 9V45 96-Core Processor | CI (GitHub Actions macos26 ARM64), 2026-12-27, commit `2c59516`, Apple M1 (Virtual) | CI (GitHub Actions win25-vs2026 X64), 2026-12-27, commit `2c59516`, AMD EPYC 7763 64-Core Processor |

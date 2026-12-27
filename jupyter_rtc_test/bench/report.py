@@ -388,6 +388,50 @@ def _limits(document: Optional[Dict[str, Any]]) -> str:
     return ", ".join(sides) + f" (of {', '.join(str(count) for count in document['clients'])})"
 
 
+def _ahead(sides: List[str]) -> str:
+    """Who is ahead over a list of verdicts, as a clause: the side with more
+    of them, with the counts that say how firmly."""
+    loro, yjs = sides.count("loro"), sides.count("yjs")
+    close = sides.count("even")
+    counts = f"ahead in {max(loro, yjs)} of {len(sides)} comparisons, {'Yjs' if loro > yjs else 'Loro'} in {min(loro, yjs)}"
+    if close:
+        counts += f", {close} too close to call"
+    if loro == yjs:
+        return f"neither is ahead (Loro in {loro} of {len(sides)} comparisons, Yjs in {yjs})"
+    return f"**{'Loro' if loro > yjs else 'Yjs'}** is the faster one ({counts})"
+
+
+def _top_level_side(entry: Dict[str, Any], metric: str, threshold: float) -> str:
+    """The side ahead at the largest level a stress scenario ran: the one
+    with the better figure, or the only one that ended correct there."""
+    cells = _cells(entry, "stress")
+    for group in reversed(_groups(entry, "stress")):
+        yjs, loro = cells.get((group, "yjs")), cells.get((group, "loro"))
+        side = verdict(yjs, loro, metric, threshold)[0]
+        if side != "missing":
+            return side
+        ran = [name for name, cell in (("yjs", yjs), ("loro", loro)) if cell and cell["status"] == "ok"]
+        if len(ran) == 1:
+            return ran[0]
+    return "missing"
+
+
+def _overall(speed_sides: List[str], stress_sides: List[str], platforms: int) -> Optional[str]:
+    """The one-line conclusion under the legend, from the same verdicts as
+    the table: every operation on every platform counts once."""
+    parts = []
+    measured = [side for side in speed_sides if side != "missing"]
+    if measured:
+        parts.append(f"with a single consumer {_ahead(measured)}")
+    measured = [side for side in stress_sides if side != "missing"]
+    if measured:
+        parts.append(f"with many concurrent consumers, at the largest level reached, {_ahead(measured)}")
+    if not parts:
+        return None
+    over = f"over {platforms} platforms" if platforms > 1 else "on this platform"
+    return f"**Overall, {over}:** " + "; ".join(parts) + "."
+
+
 def _legend(threshold: float) -> str:
     return (
         "A cell names the side with the better figure and by how much: the ratio of the two medians "
@@ -541,6 +585,8 @@ def render_readme_block(reports: Reports, threshold: float = DEFAULT_THRESHOLD, 
             for document in (any_document(platform) for platform in platforms)
         ],
     )
+    speed_sides: List[str] = []
+    stress_sides: List[str] = []
     speed = _first(reports, "speed")
     if speed is not None:
         level = GLANCE_LEVEL if GLANCE_LEVEL in speed["levels"] else speed["levels"][-1]
@@ -555,10 +601,15 @@ def render_readme_block(reports: Reports, threshold: float = DEFAULT_THRESHOLD, 
                 values.append(text)
             row(f"{_escape(entry['title'])}: {METRICS[metric].label.lower()}", values)
         row("Better in", [_tally(sides[platform]) for platform in platforms])
+        speed_sides = [side for platform in platforms for side in sides[platform]]
     stress = _first(reports, "stress")
     if stress is not None:
         row("**Stress, many concurrent consumers** (time for all to agree, by number of clients)", [""] * len(platforms))
         for entry in _entries(reports, "stress"):
+            for platform in platforms:
+                measured = _entry(reports[platform].get("stress"), entry["id"])
+                if measured is not None:
+                    stress_sides.append(_top_level_side(measured, entry["headline"][0], threshold))
             row(
                 _escape(entry["title"]),
                 [
@@ -580,4 +631,8 @@ def render_readme_block(reports: Reports, threshold: float = DEFAULT_THRESHOLD, 
         "the three levels of the speed suite and the stress limits. "
         "A column named `local` was measured on a developer machine, not in CI.",
     ]
+    overall = _overall(speed_sides, stress_sides, len(platforms))
+    if overall:
+        # Right under the legend, before the table it sums up.
+        lines[1:1] = ["", overall]
     return "\n".join(lines)

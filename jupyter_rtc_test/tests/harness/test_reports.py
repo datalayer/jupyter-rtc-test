@@ -197,6 +197,9 @@ def test_the_readme_block_is_the_summary_at_a_glance(tmp_path):
     reports = load_reports(_directory(tmp_path, ("ubuntu-latest", "macos-latest")))
     block = render_readme_block(reports)
     assert "| | `ubuntu-latest` | `macos-latest` |" in block
+    # The conclusion sits under the legend and counts the table's own verdicts.
+    assert block.splitlines()[2].startswith("**Overall, over 2 platforms:** with a single consumer **Loro** is the faster one")
+    assert "with many concurrent consumers, at the largest level reached, **Loro** is the faster one" in block
     assert "| Measured on | local run, " in block
     assert "| Typing, one keystroke per update: operation p50 | **Loro** 2× | **Loro** 2× |" in block
     assert "| Every client types in the same cell | 2: **Loro** 2× · 10: **Loro** 2× · 50: **Loro** 2× |" in block
