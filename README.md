@@ -9,29 +9,29 @@
 <!-- BENCHMARK:BEGIN -->
 **Yjs versus Loro at a glance.** A cell names the side with the better figure and by how much: the ratio of the two medians (**Loro** 2× on a time means Loro took half the time; on a size, half the bytes). `≈` means the difference is under 10% or within the spread of the repetitions: that run cannot tell them apart. `–` means not measured there.
 
-**Overall, over 3 platforms:** with a single consumer **Loro** is the faster one (ahead in 20 of 39 comparisons, Yjs in 13, 6 too close to call); with many concurrent consumers, at the largest level reached, **Yjs** is the faster one (ahead in 6 of 6 comparisons, Loro in 0).
+**Overall, over 3 platforms:** with a single consumer **Loro** is the faster one (ahead in 21 of 39 comparisons, Yjs in 14, 4 too close to call); with many concurrent consumers, at the largest level reached, **Yjs** is the faster one (ahead in 6 of 6 comparisons, Loro in 0).
 
 | | `ubuntu-latest` | `macos-latest` | `windows-latest` |
 |---|---|---|---|
-| Measured on | CI (GitHub Actions ubuntu26 X64), 2026-12-27, commit `2c59516`, AMD EPYC 9V45 96-Core Processor | CI (GitHub Actions macos26 ARM64), 2026-12-27, commit `2c59516`, Apple M1 (Virtual) | CI (GitHub Actions win25-vs2026 X64), 2026-12-27, commit `2c59516`, AMD EPYC 7763 64-Core Processor |
+| Measured on | CI (GitHub Actions ubuntu26 X64), 2026-12-27, commit `74da74a`, INTEL(R) XEON(R) PLATINUM 8573C | CI (GitHub Actions macos26 ARM64), 2026-12-27, commit `74da74a`, Apple M1 (Virtual) | CI (GitHub Actions win25-vs2026 X64), 2026-12-27, commit `74da74a`, AMD EPYC 7763 64-Core Processor |
 | **Speed, single consumer** (room server, websockets) |  |  |  |
-| Open a notebook of 100 cells: join time | **Yjs** 1.3× | **Yjs** 1.9× | **Yjs** 1.5× |
-| Open a notebook of 1,000 cells: load time | ≈ | ≈ | **Loro** 1.2× |
-| Typing, one keystroke per update: operation p50 | **Loro** 2.8× | ≈ | **Yjs** 1.2× |
-| Typing, coalesced: measured time | **Loro** 2.3× | **Loro** 1.7× | **Loro** 1.6× |
-| Bulk paste: operation p50 | ≈ | ≈ | **Yjs** 1.3× |
-| Insert cells: operation p50 | **Yjs** 1.1× | ≈ | **Yjs** 1.2× |
-| Delete cells: operation p50 | **Yjs** 1.5× | **Yjs** 1.7× | **Yjs** 2.4× |
-| Move cells: operation p50 | **Loro** 8.3× | **Loro** 5.2× | **Loro** 3.9× |
-| Streamed output, one update per chunk: measured time | **Loro** 2.8× | **Loro** 2.2× | **Loro** 1.7× |
-| Streamed output, coalesced: measured time | **Loro** 4× | **Loro** 6.1× | **Loro** 4.4× |
-| Long streamed output, one update per chunk: measured time | **Loro** 6.7× | **Loro** 5× | **Loro** 3.4× |
-| Long streamed output, coalesced: measured time | **Loro** 4.9× | **Loro** 4.9× | **Loro** 4.8× |
-| Catch-up after an offline period: catch-up time | **Yjs** 2.2× | **Yjs** 2.3× | **Yjs** 2.1× |
-| Better in | Loro 7, Yjs 4, ≈ 2 | Loro 6, Yjs 3, ≈ 4 | Loro 7, Yjs 6, ≈ 0 |
+| Open a notebook of 100 cells: join time | **Yjs** 1.6× | **Yjs** 1.6× | **Yjs** 1.5× |
+| Open a notebook of 1,000 cells: load time | **Yjs** 1.2× | ≈ | **Loro** 1.2× |
+| Typing, one keystroke per update: operation p50 | **Loro** 2.5× | **Loro** 1.6× | **Yjs** 1.3× |
+| Typing, coalesced: measured time | **Loro** 2.3× | **Loro** 1.5× | **Loro** 1.6× |
+| Bulk paste: operation p50 | ≈ | ≈ | **Yjs** 1.2× |
+| Insert cells: operation p50 | ≈ | **Yjs** 1.2× | **Yjs** 1.3× |
+| Delete cells: operation p50 | **Yjs** 1.3× | **Yjs** 1.8× | **Yjs** 2.4× |
+| Move cells: operation p50 | **Loro** 8.7× | **Loro** 5.4× | **Loro** 4× |
+| Streamed output, one update per chunk: measured time | **Loro** 2.8× | **Loro** 2.1× | **Loro** 1.7× |
+| Streamed output, coalesced: measured time | **Loro** 4.3× | **Loro** 4.7× | **Loro** 4.4× |
+| Long streamed output, one update per chunk: measured time | **Loro** 8.2× | **Loro** 6.7× | **Loro** 3.4× |
+| Long streamed output, coalesced: measured time | **Loro** 4.8× | **Loro** 5.4× | **Loro** 4.8× |
+| Catch-up after an offline period: catch-up time | **Yjs** 2.2× | **Yjs** 2.1× | **Yjs** 2.1× |
+| Better in | Loro 7, Yjs 4, ≈ 2 | Loro 7, Yjs 4, ≈ 2 | Loro 7, Yjs 6, ≈ 0 |
 | **Stress, many concurrent consumers** (time for all to agree, by number of clients) |  |  |  |
-| Every client types in the same cell | 2: **Loro** 1.4× · 10: **Yjs** 2.3× · 50: **Yjs** 80× · 100: **Yjs** only | 2: **Loro** 1.5× · 10: **Yjs** 2.6× · 50: **Yjs** 50× | 2: **Loro** 1.2× · 10: **Yjs** 1.5× · 50: **Yjs** only |
-| Every client edits across the notebook | 2: **Loro** 1.3× · 10: **Yjs** 1.6× · 50: **Yjs** only · 100: neither | 2: ≈ · 10: ≈ · 50: **Yjs** only | 2: **Loro** 1.2× · 10: **Yjs** 1.1× · 50: **Yjs** only |
+| Every client types in the same cell | 2: **Loro** 1.4× · 10: **Yjs** 2.5× · 50: **Yjs** only · 100: **Yjs** only | 2: **Loro** 1.4× · 10: **Yjs** 2.3× · 50: **Yjs** 62× | 2: **Loro** 1.2× · 10: **Yjs** 1.6× · 50: **Yjs** only |
+| Every client edits across the notebook | 2: **Loro** 1.2× · 10: **Yjs** 1.8× · 50: **Yjs** only · 100: neither | 2: **Loro** 2.5× · 10: **Yjs** 1.2× · 50: **Yjs** only | 2: **Loro** 1.2× · 10: **Yjs** 1.2× · 50: **Yjs** only |
 | Largest level that ended correct | Yjs 50, Loro 10 (of 2, 10, 50, 100) | Yjs 50, Loro 10 (of 2, 10, 50) | Yjs 50, Loro 10 (of 2, 10, 50) |
 | Detailed reports | [speed](reports/ubuntu-latest/speed.md) · [stress](reports/ubuntu-latest/stress.md) | [speed](reports/macos-latest/speed.md) · [stress](reports/macos-latest/stress.md) | [speed](reports/windows-latest/speed.md) · [stress](reports/windows-latest/stress.md) |
 
