@@ -4,7 +4,7 @@
 
 # 🪐 🧑‍🤝‍🧑 💪 Jupyter RTC Test
 
-> Yjs versus Loro for real-time collaboration on Jupyter notebooks, measured.
+> Yjs versus Loro for real-time collaboration on Jupyter notebooks, measured: first whether the notebook is right at the end, then how fast.
 
 <!-- BENCHMARK:BEGIN -->
 **Loro versus Yjs at a glance.** A cell names the side with the better figure and by how much: the ratio of the two medians (**Loro** 2× on a time means Loro took half the time; on a size, half the bytes). `≈` means the difference is under 10% or within the spread of the repetitions: that run cannot tell them apart. `–` means not measured there.
@@ -47,6 +47,8 @@
 
 Every figure, with medians and p95, is in the detailed reports; [the summary](reports/SUMMARY.md) has the three levels of the speed suite and the stress limits. A column named `local` was measured on a developer machine, not in CI.
 <!-- BENCHMARK:END -->
+
+**Reliability first.** A slow notebook is an annoyance; a wrong one is lost work. In the CI run of commit `fe0a5f1`, Loro ended every stress scenario on the right notebook, at every level, on the three platforms: 33 of 33. Yjs did in 27 of 33: as soon as cells are moved, its replicas agree on a notebook that is not the one the operations define, with duplicated cells, a deleted cell still there and typed characters missing. This suite also caught a fault on our side: an earlier run had Loro bringing deleted cells back at 100 clients. The cause was the way nbmodel placed a cell between two others inserted at the same place; it is fixed in nbmodel 2.1.1, which this run uses.
 
 Jupyter keeps the copies of a notebook that several people edit in agreement with a CRDT. Today that is Yjs, through `jupyter-collaboration`. [loro-sync](https://github.com/datalayer/loro-sync) does the same job on [Loro](https://loro.dev). This repository runs **the same operations on both**, on Linux, macOS and Windows, and publishes what it measures: how fast, how many bytes, how many clients at once, and whether the notebook is right at the end.
 
