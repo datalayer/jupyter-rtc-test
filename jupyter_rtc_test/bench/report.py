@@ -470,10 +470,39 @@ def _top_level_side(entry: Dict[str, Any], metric: str, threshold: float) -> str
     return "missing"
 
 
-def _overall(speed_sides: List[str], stress_sides: List[str], platforms: int) -> Optional[str]:
-    """The one-line conclusion under the legend, from the same verdicts as
-    the table: every operation on every platform counts once."""
+def _reliability(documents: List[Dict[str, Any]]) -> Optional[str]:
+    """How often each side ended correct at every level run, over every
+    stress scenario on every platform, and how often it agreed on a wrong
+    notebook. It is said first: a wrong notebook is worse than a slow one."""
+    total = sum(len(document["entries"]) for document in documents)
+    if not total:
+        return None
+    said = []
+    for backend in SHOWN:
+        correct = wrong = 0
+        for document in documents:
+            for entry in document["entries"]:
+                if _largest_correct(entry, backend) == max(_groups(entry, "stress")):
+                    correct += 1
+                if any(cell["backend"] == backend and cell["status"] == "wrong-value" for cell in entry["cells"]):
+                    wrong += 1
+        text = f"**{BACKEND_TITLES[backend]}** in {correct} of {total}"
+        if wrong:
+            text += f" ({wrong} converged to another value)"
+        said.append(text)
+    return "under load, every level run ended on the right notebook for " + ", for ".join(said) + " stress scenarios"
+
+
+def _overall(
+    speed_sides: List[str], stress_sides: List[str], platforms: int, stress_documents: Optional[List[Dict[str, Any]]] = None
+) -> Optional[str]:
+    """The conclusion under the legend, as a quote, from the same results as
+    the table: reliability first, then who is faster. Every operation on
+    every platform counts once."""
     parts = []
+    reliability = _reliability(stress_documents or [])
+    if reliability:
+        parts.append(reliability)
     # Stress first, as in the table.
     measured = [side for side in stress_sides if side != "missing"]
     if measured:
@@ -484,7 +513,7 @@ def _overall(speed_sides: List[str], stress_sides: List[str], platforms: int) ->
     if not parts:
         return None
     over = f"over {platforms} platforms" if platforms > 1 else "on this platform"
-    return f"**Overall, {over}:** " + "; ".join(parts) + "."
+    return f"> **Overall, {over}:** " + "; ".join(parts) + "."
 
 
 def _legend(threshold: float) -> str:
@@ -701,7 +730,8 @@ def render_readme_block(reports: Reports, threshold: float = DEFAULT_THRESHOLD, 
         "the three levels of the speed suite and the stress limits. "
         "A column named `local` was measured on a developer machine, not in CI.",
     ]
-    overall = _overall(speed_sides, stress_sides, len(platforms))
+    stress_documents = [document for document in (reports[platform].get("stress") for platform in platforms) if document]
+    overall = _overall(speed_sides, stress_sides, len(platforms), stress_documents)
     if overall:
         # Right under the legend, before the table it sums up.
         lines[1:1] = ["", overall]
