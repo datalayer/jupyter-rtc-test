@@ -97,11 +97,14 @@ def test_typing_in_a_cell_another_client_moved():
 def test_deleting_a_cell_while_another_client_inserts_next_to_it():
     """Two cells inserted at the same place at the same time; then one client
     deletes the second of them while the other inserts a cell between the two.
-    With YNotebook the deleted cell is gone. The Loro tree gave both cells the
-    same fractional index (nbmodel sets its jitter to 0): to make room between
-    them the insertion re-indexes the second one, which is a move, and that
-    move wins over the deletion. The deleted cell is back, on every replica."""
-    for factory, back in ((YNotebookReplica, False), (LoroNotebookReplica, True)):
+    The deleted cell is gone, with YNotebook and with the Loro notebook.
+
+    The Loro tree gave both cells the same fractional index. Loro, asked to
+    put a cell between them, re-indexes the second one, which is a move, and
+    that move wins over the deletion: the deleted cell would be back, on
+    every replica. nbmodel does not ask for that: it puts the new cell beside
+    the two, so that only the place of the new cell is written."""
+    for factory in (YNotebookReplica, LoroNotebookReplica):
         first, second = pair(factory)
         first.insert_cell(1, "x", "from the first")
         second.insert_cell(1, "y", "from the second")
@@ -110,12 +113,14 @@ def test_deleting_a_cell_while_another_client_inserts_next_to_it():
         assert first.to_json() == second.to_json()
         ids = first.cell_ids()
         assert sorted(ids[1:3]) == ["x", "y"] and len(ids) == 5
-        doomed = ids[2]
+        doomed, kept = ids[2], ids[1]
         first.delete_cell(2)
         assert doomed not in first.cell_ids()
         second.insert_cell(2, "z", "between the two")
         sync(first, second)
         sync(second, first)
         assert first.to_json() == second.to_json()
-        assert (doomed in first.cell_ids()) is back
-        assert len(first.cell_ids()) == (6 if back else 5)
+        after = first.cell_ids()
+        assert doomed not in after and len(after) == 5
+        # The new cell is where it was asked for: after the one that is left.
+        assert after[1:3] == [kept, "z"]
