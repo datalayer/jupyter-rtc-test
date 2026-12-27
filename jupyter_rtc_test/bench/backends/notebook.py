@@ -140,7 +140,7 @@ class LoroNotebookReplica(LoroDocReplica):
         return len(self.notebook)
 
     def cell_id(self, index: int) -> str:
-        return self.notebook.cell_ids()[index]
+        return self.notebook.cell_id(index)
 
     def insert_cell(self, index: int, cell_id: str, source: str) -> None:
         self.notebook.insert_cell(index, source, "code", cell_id=cell_id)
@@ -152,7 +152,7 @@ class LoroNotebookReplica(LoroDocReplica):
         self.notebook.move_cell(from_index, to_index)
 
     def text_length(self, cell: int) -> int:
-        return len(self.notebook.get_cell_source(cell))
+        return self.notebook.cell_source_length(cell)
 
     def insert_text(self, cell: int, position: int, text: str) -> None:
         self.notebook.insert_cell_source(cell, position, text)

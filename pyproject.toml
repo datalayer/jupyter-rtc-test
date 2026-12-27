@@ -32,7 +32,7 @@ dependencies = [
     "jupyterlab>=4.6,<5",
     "loro>=1.10",
     "loro-sync>=2.1.0",
-    "nbmodel>=2.0.0",
+    "nbmodel>=2.1.0",
     "psutil",
     "pycrdt>=0.14.13",
     "pycrdt-store>=0.1.5",
