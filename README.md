@@ -86,7 +86,7 @@ Each job also shows its two reports in the run's summary page and keeps them, wi
 ## Run it yourself
 
 ```bash
-pip install pycrdt pycrdt-websocket jupyter_ydoc loro "loro-sync>=2.0.0" websockets psutil
+pip install pycrdt pycrdt-websocket jupyter_ydoc loro "loro-sync>=2.1.0" websockets psutil
 
 # Everything works? Small sizes, under a minute.
 python -m jupyter_rtc_test bench --quick
