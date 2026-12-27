@@ -5,7 +5,7 @@ The correctness suites are fast and separate from the benchmark runs: `npm test`
 ```bash
 # Python: pycrdt, loro, jupyter_ydoc, loro-sync, the room servers.
 npm run test:py
-# TypeScript: yjs, loro-crdt, @jupyter/ydoc, loro-sync's notebook model.
+# TypeScript: yjs, loro-crdt, @jupyter/ydoc, nbmodel's notebook model.
 npm run test:js
 ```
 
@@ -22,7 +22,7 @@ npm run test:js:crdt
 
 ## 2. Notebook model
 
-`jupyter_ydoc.YNotebook` and loro-sync's `NotebookModel` in Python, `@jupyter/ydoc` and `@datalayer/loro-sync/notebook` in TypeScript: the same checks, the nbformat each model holds, and what happens to a cell two clients move, or that one moves while the other types in it.
+`jupyter_ydoc.YNotebook` and nbmodel's `NotebookModel` in Python, `@jupyter/ydoc` and `@datalayer/nbmodel` in TypeScript: the same checks, the nbformat each model holds, and what happens to a cell two clients move, or that one moves while the other types in it.
 
 ```bash
 npm run test:py:notebook

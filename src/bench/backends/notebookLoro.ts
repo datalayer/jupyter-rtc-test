@@ -1,9 +1,9 @@
 /**
- * The notebook-model level on Loro: loro-sync's `NotebookModel` (one
+ * The notebook-model level on Loro: nbmodel's `NotebookModel` (one
  * LoroTree), through its own API.
  */
 
-import { NotebookModel } from '@datalayer/loro-sync/notebook';
+import { NotebookModel } from '@datalayer/nbmodel';
 import { Cell, Content, Replica, toNbformat } from '../model';
 import { LoroDocReplica } from './docs';
 

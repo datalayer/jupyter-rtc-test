@@ -2,7 +2,7 @@
  * The backends of the TypeScript runtime, by level and name.
  *
  * - `crdt`: the CRDT library alone (yjs, loro-crdt), in one process;
- * - `notebook`: the notebook model (@jupyter/ydoc, @datalayer/loro-sync/notebook), in one process;
+ * - `notebook`: the notebook model (@jupyter/ydoc, @datalayer/nbmodel), in one process;
  * - `wire` and `jupyter`: run by the Python harness (`jupyter rtc-test run
  *   --level wire,jupyter`), whose room servers and clients are the ones Jupyter uses.
  */

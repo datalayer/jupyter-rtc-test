@@ -44,7 +44,7 @@ def ycells_content(ycells: Any) -> Content:
 
 
 def loro_notebook_content(notebook: Any) -> Content:
-    """The cells of a loro-sync `NotebookModel`."""
+    """The cells of a nbmodel `NotebookModel`."""
     if notebook.is_empty:
         return {"cells": []}
     return {
@@ -115,11 +115,13 @@ class YNotebookReplica(YDocReplica):
 
 
 class LoroNotebookReplica(LoroDocReplica):
-    """A notebook in loro-sync's `NotebookModel` (one LoroTree)."""
+    """A notebook in nbmodel's `NotebookModel` (one LoroTree), in a room
+    seeded by loro-sync's notebook handler."""
 
     def __init__(self, peer: int):
         try:
-            from loro_sync.kinds.notebook import NotebookHandler, NotebookModel
+            from loro_sync.kinds.notebook import NotebookHandler
+            from nbmodel import NotebookModel
         except ImportError as error:
             raise BackendUnavailable(
                 f"loro-sync's notebook kind is not importable: {error}"

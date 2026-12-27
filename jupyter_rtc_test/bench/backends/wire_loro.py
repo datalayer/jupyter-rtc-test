@@ -20,8 +20,8 @@ from .wire import WireClient, WireSession
 
 try:
     from loro_sync import protocol
-    from loro_sync.kinds.notebook import NotebookModel
     from loro_sync.rooms import MemoryStore, RoomServer, serve_websockets
+    from nbmodel import NotebookModel
 except ImportError as error:  # the package is being rewritten: say what is missing
     raise BackendUnavailable(f"loro-sync's rooms are not importable: {error}") from error
 

@@ -45,7 +45,7 @@ The table above is written by a program from the last complete run. Each column 
 | Level | Yjs | Loro |
 |---|---|---|
 | `crdt`: the CRDT library | `pycrdt` | `loro` |
-| `notebook`: the notebook model | `jupyter_ydoc.YNotebook` | loro-sync `NotebookModel` |
+| `notebook`: the notebook model | `jupyter_ydoc.YNotebook` | nbmodel `NotebookModel` |
 | `wire`: a room server, clients over websockets on localhost | `pycrdt.websocket` | `loro_sync.rooms` |
 
 Every edit is drawn from a seeded generator, so both sides receive the same ones, and every run is checked: the replicas must agree, on the expected content.
@@ -84,7 +84,7 @@ Each job also shows its two reports in the run's summary page and keeps them, wi
 ## Run it yourself
 
 ```bash
-pip install pycrdt pycrdt-websocket jupyter_ydoc loro "loro-sync>=1.1.0" websockets psutil
+pip install pycrdt pycrdt-websocket jupyter_ydoc loro "loro-sync>=2.0.0" websockets psutil
 
 # Everything works? Small sizes, under a minute.
 python -m jupyter_rtc_test bench --quick

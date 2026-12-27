@@ -46,7 +46,7 @@ pip list | grep rtc_test
 # jupyter_rtc_test ...
 ```
 
-The Loro backends need `loro` and [loro-sync](https://github.com/datalayer/loro-sync) (`loro_sync` in Python, `@datalayer/loro-sync` in TypeScript). `jupyter rtc-test list` says which backends are available. The Loro backends at the `notebook` and `wire` levels need loro-sync 1.1.0 or later.
+The Loro backends need `loro`, [loro-sync](https://github.com/datalayer/loro-sync) (`loro_sync` in Python, `@datalayer/loro-sync` in TypeScript) and [nbmodel](https://github.com/datalayer/nbmodel), the notebook mapping loro-sync uses (`nbmodel` in Python, `@datalayer/nbmodel` in TypeScript). `jupyter rtc-test list` says which backends are available. The Loro backends at the `notebook` and `wire` levels need loro-sync 2.0.0 or later.
 
 Link the JupyterLab extension for development.
 

@@ -90,12 +90,12 @@ jobs:
           "pycrdt-websocket>=0.16.9"
           "jupyter_ydoc>=4.2.1"
           "loro>=1.10"
-          "loro-sync>=1.1.0"
+          "loro-sync>=2.0.0"
           websockets
           psutil
 
       - name: Check that both backends can run
-        run: python -c "import loro_sync.rooms, loro_sync.kinds.notebook, pycrdt.websocket, jupyter_ydoc"
+        run: python -c "import loro_sync.rooms, loro_sync.kinds.notebook, nbmodel, pycrdt.websocket, jupyter_ydoc"
 
       # Writes ci-reports/<os>/speed.{json,md} and stress.{json,md}. Exits 1
       # when a speed cell did not run or ended wrong, or a backend could not

@@ -74,7 +74,7 @@ Exits 1 when a cell failed a check or could not run: the trouble spots do, on pu
 
 ## Node
 
-The TypeScript backends (`yjs`, `@jupyter/ydoc`, `loro-crdt`, loro-sync's notebook model) play the same scenarios at the `crdt` and `notebook` levels and write the same result sets:
+The TypeScript backends (`yjs`, `@jupyter/ydoc`, `loro-crdt`, nbmodel's notebook model) play the same scenarios at the `crdt` and `notebook` levels and write the same result sets:
 
 ```bash
 npm run bench:node -- --scenario all --level crdt,notebook --name node

@@ -15,7 +15,7 @@ scenario ──────┘     │                                          
 |---|---|---|
 | Library | `pycrdt` (Yrs, the Rust port of Yjs) | `loro` |
 | A cell at the `crdt` level | a `Map` in an `Array`, its source a `Text`, its outputs an `Array` of `Text` | a `LoroMap` in a `LoroMovableList`, its source a `LoroText`, its outputs a `LoroList` of `LoroText` |
-| Notebook model | `jupyter_ydoc.YNotebook`: cells in an array, nbformat fields in maps | loro-sync `NotebookModel`: cells as nodes of one `LoroTree` |
+| Notebook model | `jupyter_ydoc.YNotebook`: cells in an array, nbformat fields in maps | nbmodel `NotebookModel`: cells as nodes of one `LoroTree` |
 | Move a cell | delete, insert a copy | move the item or the node |
 | An update | the bytes of one transaction | the bytes of one commit |
 | What a replica has | a state vector, and a delete set beside it | a version vector that covers deletions |
@@ -50,7 +50,7 @@ Convergence is decided on **fingerprints**: the state vector and delete set of a
 | `jupyter_rtc_test/bench/` | `rng`, `model` (replica, oracle), `scenarios`, `runner` (the steps, the checks, the metrics of one repetition), `worker` (one cell of the matrix in its own process), `results`, `metrics`, `compare`, `suite` (what a suite runs), `report` (the Markdown: detailed report, summary, README table), `cli`. |
 | `jupyter_rtc_test/bench/backends/` | `docs` (the transport half per library), `crdt`, `notebook`, `inprocess`, `wire`, `wire_yjs`, `wire_loro`, `jupyter_yjs`, `jupyter_loro`. |
 | `jupyter_rtc_test/tests/` | The correctness suites: `crdt`, `notebook`, `wire`, `jupyter`, `harness`. |
-| `src/bench/` | The same harness in TypeScript for `yjs`, `@jupyter/ydoc`, `loro-crdt` and loro-sync's notebook model, at the `crdt` and `notebook` levels. |
+| `src/bench/` | The same harness in TypeScript for `yjs`, `@jupyter/ydoc`, `loro-crdt` and nbmodel's notebook model, at the `crdt` and `notebook` levels. |
 | `src/components/dashboard/` | The dashboard. |
 | `jupyter_rtc_test/application.py`, `handlers.py` | The server extension: it serves the dashboard and the result sets. |
 

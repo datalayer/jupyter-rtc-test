@@ -36,6 +36,7 @@ PACKAGES = (
     "jupyterlab",
     "loro",
     "loro-sync",
+    "nbmodel",
     "websockets",
     "jupyter-rtc-test",
 )

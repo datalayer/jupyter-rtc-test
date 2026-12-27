@@ -20,7 +20,7 @@ import { parseScenario, Params, resolveScenario, Scenario } from './scenarios';
 const ROOT = path.resolve(__dirname, '..', '..');
 const SCENARIOS_DIR = path.join(ROOT, 'jupyter_rtc_test', 'scenarios');
 
-const PACKAGES = ['yjs', 'y-protocols', '@jupyter/ydoc', 'loro-crdt', '@datalayer/loro-sync'];
+const PACKAGES = ['yjs', 'y-protocols', '@jupyter/ydoc', 'loro-crdt', '@datalayer/loro-sync', '@datalayer/nbmodel'];
 
 export function loadScenarios(directory = SCENARIOS_DIR): Record<string, Scenario> {
   const scenarios: Record<string, Scenario> = {};

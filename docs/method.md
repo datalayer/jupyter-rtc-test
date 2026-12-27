@@ -9,7 +9,7 @@ Two stacks that do the same job: keep the copies of a notebook that several peop
 | Level | What runs | Yjs | Loro |
 |---|---|---|---|
 | `crdt` | The CRDT library alone, in one process. | `pycrdt` | `loro` |
-| `notebook` | The notebook model, through its own API, in one process. | `jupyter_ydoc.YNotebook` | loro-sync `NotebookModel` |
+| `notebook` | The notebook model, through its own API, in one process. | `jupyter_ydoc.YNotebook` | nbmodel `NotebookModel` |
 | `wire` | A room server and its clients over websockets on localhost. | `pycrdt.websocket` | `loro_sync.rooms` |
 | `jupyter` | A Jupyter server with its collaboration extension. | `jupyter-collaboration` | not there yet |
 
