@@ -21,8 +21,8 @@ from .suite import SUITES
 COMMANDS = ("bench", "suite", "summary", "readme", "run", "report", "compare", "list")
 
 # What the two suites may take together before the remaining cells are skipped, in seconds.
-BUDGET_SECONDS = 780.0
-QUICK_BUDGET_SECONDS = 120.0
+BUDGET_SECONDS = 1500.0
+QUICK_BUDGET_SECONDS = 180.0
 # The top stress level of a local run; CI sets its own per platform.
 LOCAL_MAX_CLIENTS = 50
 

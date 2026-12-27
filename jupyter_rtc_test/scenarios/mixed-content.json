@@ -1,0 +1,66 @@
+{
+  "name": "mixed-content",
+  "title": "Outputs, execution counts and metadata under the typing",
+  "description": "In every round groups of clients aim at the same cell: a kernel streams output into it and sets its execution count, others set its metadata, type in its source and insert cells after it; two clients set the same field at once. The source and the output must hold every character once, and each field the value of one of its last writers.",
+  "levels": [
+    "notebook",
+    "wire"
+  ],
+  "params": {
+    "clients": 4,
+    "rounds": 7,
+    "cells": 12,
+    "cell_size": 60,
+    "outputs": 1,
+    "output_size": 40
+  },
+  "sizes": {},
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size",
+    "outputs": "$outputs",
+    "output_size": "$output_size"
+  },
+  "phases": [
+    {
+      "do": "conflict",
+      "who": "all",
+      "roles": [
+        "meta",
+        "meta",
+        "count",
+        "count",
+        "stream",
+        "type",
+        "insert"
+      ],
+      "rounds": "$rounds",
+      "chunk": 2,
+      "stream_chunk": 60
+    },
+    {
+      "do": "conflict",
+      "who": "all",
+      "roles": [
+        "type",
+        "stream",
+        "meta",
+        "count"
+      ],
+      "rounds": 4,
+      "chunk": 2,
+      "stream_chunk": 60
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": 2,
+      "cell": "random",
+      "at": "random",
+      "round": 2
+    }
+  ],
+  "expect": [
+    "unique-cell-ids"
+  ]
+}

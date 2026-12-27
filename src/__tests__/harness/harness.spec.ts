@@ -119,7 +119,7 @@ const KNOWN: Record<string, string[]> = {
 };
 
 describe.each(['yjs', 'loro'] as const)('every scenario at the crdt level on %s', backend => {
-  it.each(Object.keys(SCENARIOS))('%s', async name => {
+  it.each(Object.keys(SCENARIOS).filter(name => SCENARIOS[name].levels.includes('crdt')))('%s', async name => {
     const verdict = await runOnce(resolveScenario(SCENARIOS[name]), await createSession('crdt', backend), 1);
     expect(verdict.converged).toBe(true);
     const failed = Object.keys(verdict.expected).filter(expectation => !verdict.expected[expectation]);

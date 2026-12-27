@@ -1,0 +1,75 @@
+{
+  "name": "move-conflict",
+  "title": "Cells moved under the edits",
+  "description": "In every round groups of clients aim at the same cell: one moves it while another types in it; two move the same cell at once; one deletes it while another moves it; a kernel streams output into it while it is moved. A moved cell must be there once, with every character typed into it and every output chunk written to it.",
+  "levels": [
+    "notebook",
+    "wire"
+  ],
+  "params": {
+    "clients": 4,
+    "rounds": 4,
+    "cells": 24,
+    "cell_size": 40
+  },
+  "sizes": {},
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "conflict",
+      "who": "all",
+      "roles": [
+        "type",
+        "move"
+      ],
+      "rounds": "$rounds",
+      "chunk": 3
+    },
+    {
+      "do": "conflict",
+      "who": "all",
+      "roles": [
+        "move",
+        "move",
+        "type"
+      ],
+      "rounds": "$rounds",
+      "chunk": 3
+    },
+    {
+      "do": "conflict",
+      "who": "all",
+      "roles": [
+        "delete",
+        "move",
+        "insert"
+      ],
+      "rounds": "$rounds"
+    },
+    {
+      "do": "conflict",
+      "who": "all",
+      "roles": [
+        "stream",
+        "move",
+        "type"
+      ],
+      "rounds": "$rounds",
+      "chunk": 3
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": 2,
+      "cell": "random",
+      "at": "random",
+      "round": 2
+    }
+  ],
+  "expect": [
+    "unique-cell-ids"
+  ]
+}

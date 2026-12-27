@@ -10,7 +10,8 @@ from jupyter_rtc_test.bench.backends import create_session
 from jupyter_rtc_test.bench.metrics import HEADLINE, METRICS, format_value
 from jupyter_rtc_test.bench.model import Oracle, generate_cells, make_cell
 from jupyter_rtc_test.bench.rng import Rng, stream_seed
-from jupyter_rtc_test.bench.runner import percentile, run_once
+from jupyter_rtc_test.bench.backends.base import Unsupported
+from jupyter_rtc_test.bench.runner import Run, percentile, run_once
 from jupyter_rtc_test.bench.scenarios import (
     ScenarioError,
     get_scenario,
@@ -256,3 +257,102 @@ async def test_a_batch_travels_as_one_update(level, backend):
         assert session.replicas[1].to_json()["cells"][0]["outputs"] == ["one two three"]
     finally:
         await session.stop()
+
+
+# -- the stress scenarios: who plays, the steps, what a session can do
+
+
+def test_one_client_in_so_many_is_a_selector():
+    session = create_session("notebook", "loro")
+    session.replicas = [None] * 7
+    run = Run(get_scenario("offline-churn").resolve("small", {"clients": 7}), session, seed=1)
+    assert run.who({"every": 3, "from": 1}) == [1, 4]
+    assert run.who({"every": 10, "from": 0}) == [0]
+    run.left.add(0)
+    assert run.who({"every": 3, "from": 2}) == [3, 6]
+    with pytest.raises(ValueError):
+        run.who({"each": 3})
+
+
+@pytest.mark.parametrize("backend", ["yjs", "loro"])
+async def test_a_slow_consumer_is_behind_until_it_reads_again(backend):
+    session = create_session("notebook", backend)
+    await session.start(3, [make_cell("a", "alpha")])
+    try:
+        session.slow(2, 0.03)
+        assert session.lagging == {2}
+        session.replicas[0].insert_text(0, 5, "!")
+        session.replicas[2].insert_text(0, 0, "?")
+        await session.settle()
+        # It sends as the others do, and has not read what they sent.
+        assert session.replicas[1].to_json()["cells"][0]["source"] == "?alpha!"
+        assert session.replicas[2].to_json()["cells"][0]["source"] == "?alpha"
+        session.slow(2, 0)
+        await session.settle()
+        assert session.lagging == set()
+        assert session.replicas[2].to_json() == session.replicas[1].to_json() == session.hub_content()
+    finally:
+        await session.stop()
+
+
+@pytest.mark.parametrize("backend", ["yjs", "loro"])
+async def test_execution_counts_and_metadata_travel_and_show_only_once_set(backend):
+    session = create_session("notebook", backend)
+    await session.start(2, [make_cell("a", "alpha"), make_cell("b", "beta")])
+    try:
+        assert session.replicas[1].to_json() == {"cells": [make_cell("a", "alpha"), make_cell("b", "beta")]}
+        session.replicas[0].set_execution_count(1, 7)
+        session.replicas[0].set_metadata(1, "tag", "x")
+        await session.settle()
+        assert session.replicas[1].to_json()["cells"] == [
+            make_cell("a", "alpha"),
+            {**make_cell("b", "beta"), "execution_count": 7, "metadata": {"tag": "x"}},
+        ]
+        assert session.replicas[1].cell_ids() == ["a", "b"]
+    finally:
+        await session.stop()
+    with pytest.raises(Unsupported):
+        crdt = create_session("crdt", backend)
+        await crdt.start(1, [make_cell("a", "alpha")])
+        crdt.replicas[0].set_metadata(0, "tag", "x")
+
+
+async def test_a_correction_deletes_what_the_client_has_just_typed_and_the_ledger_knows():
+    scenario = get_scenario("long-history").resolve("small", {"ops": 40, "clients": 3})
+    verdict = await run_once(scenario, create_session("notebook", "yjs"), seed=1)
+    assert verdict["ok"], verdict["anomalies"]
+    # 20 rounds; the two delivery figures are the first and the last tenth of them.
+    assert verdict["metrics"]["rounds"] == 20
+    assert verdict["metrics"]["round_first_ns"] > 0 and verdict["metrics"]["round_last_ns"] > 0
+    # Half of what was typed lost a character: the notebook is smaller than without corrections.
+    plain = get_scenario("long-history").resolve("small", {"ops": 40, "clients": 3})
+    plain.phases[0]["correct"] = 0
+    whole = await run_once(plain, create_session("notebook", "yjs"), seed=1)
+    assert whole["ok"], whole["anomalies"]
+    assert 0 < whole["metrics"]["content_bytes"] - verdict["metrics"]["content_bytes"] < 3 * 40
+
+
+async def test_the_clients_that_went_offline_come_back_together():
+    scenario = get_scenario("offline-churn").resolve("small", {"clients": 7})
+    verdict = await run_once(scenario, create_session("notebook", "loro"), seed=1)
+    assert verdict["ok"], verdict["anomalies"]
+    # One catch-up per cycle, of all the offline clients at once.
+    assert verdict["metrics"]["reconnect_ns"] >= 0 and verdict["metrics"]["join_ns"] >= 0
+
+
+def test_a_conflict_names_roles_that_exist_and_an_entry_levels_of_its_suite(monkeypatch, tmp_path):
+    import asyncio
+
+    from jupyter_rtc_test.bench import suite
+
+    scenario = get_scenario("structure-conflict").resolve("small")
+    scenario.phases[0]["roles"] = ["type", "dance"]
+    with pytest.raises(ValueError, match="Unknown role 'dance'"):
+        asyncio.run(run_once(scenario, create_session("notebook", "loro"), seed=1))
+
+    real = json.loads((suite.SUITES_DIR / "stress.json").read_text(encoding="utf-8"))
+    real["entries"][0]["clients"] = [2, 7]
+    (tmp_path / "stress.json").write_text(json.dumps(real), encoding="utf-8")
+    monkeypatch.setattr(suite, "SUITES_DIR", tmp_path)
+    with pytest.raises(suite.SuiteError, match="7 clients is not a level of the suite"):
+        suite.load_suite("stress")

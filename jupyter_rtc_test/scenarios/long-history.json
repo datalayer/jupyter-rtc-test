@@ -1,0 +1,37 @@
+{
+  "name": "long-history",
+  "title": "A long session on one notebook",
+  "description": "Every client types in cells picked at random, round after round, and corrects half of what it types (it deletes a character it has just typed), so that the history of the document and its deleted characters keep growing. Every character typed and not corrected must be there once.",
+  "levels": [
+    "notebook",
+    "wire"
+  ],
+  "params": {
+    "clients": 4,
+    "ops": 200,
+    "round": 2,
+    "chunk": 2,
+    "cells": 8,
+    "cell_size": 40
+  },
+  "sizes": {},
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$ops",
+      "cell": "random",
+      "at": "random",
+      "round": "$round",
+      "chunk": "$chunk",
+      "correct": 0.5
+    }
+  ],
+  "expect": [
+    "unique-cell-ids"
+  ]
+}

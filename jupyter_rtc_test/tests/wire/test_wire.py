@@ -1,10 +1,15 @@
 """The wire layer: a room server and clients over websockets on localhost,
 for the y-protocol (pycrdt.websocket) and for loro-sync."""
 
+import asyncio
+import json
+
 import pytest
 
 from jupyter_rtc_test.bench.backends import create_session
 from jupyter_rtc_test.bench.model import make_cell
+from jupyter_rtc_test.bench.runner import run_once
+from jupyter_rtc_test.bench.scenarios import get_scenario
 
 CELLS = [make_cell("a", "alpha"), make_cell("b", "beta"), make_cell("c", "")]
 
@@ -111,3 +116,45 @@ async def test_reseed_rebuilds_the_room_from_its_content(backend):
             assert ids == ["a", "b", "c"]
     finally:
         await session.stop()
+
+
+async def test_a_slow_consumer_reads_late_and_nobody_waits_for_it(backend):
+    session = await _session(backend)
+    try:
+        session.slow(2, 0.2)
+        session.replicas[0].insert_text(0, 0, "fast ")
+        session.replicas[2].insert_text(1, 0, "slow ")
+        started = asyncio.get_running_loop().time()
+        await session.settle()
+        # The round ended without it: the others hold both edits, it holds its own.
+        assert asyncio.get_running_loop().time() - started < 0.2
+        assert session.replicas[1].to_json() == session.hub_content()
+        assert session.replicas[1].to_json()["cells"][1]["source"].startswith("slow ")
+        assert not session.replicas[2].to_json()["cells"][0]["source"].startswith("fast ")
+        session.slow(2, 0)
+        await session.settle()
+        assert len({json.dumps(content) for content in _contents(session)}) == 1
+    finally:
+        await session.stop()
+
+
+# The stress scenarios over real sockets, small: (scenario, backend) -> what does not hold.
+STRESS = {
+    "structure-conflict": {},
+    # Yjs has no move: two moves of one cell leave two copies, and what was
+    # typed or streamed into the original while it was moved is lost.
+    "move-conflict": {"yjs": {"unique-cell-ids", "operations"}},
+    "offline-churn": {},
+    "burst-skew": {},
+    "mixed-content": {},
+    "long-history": {},
+}
+
+
+@pytest.mark.parametrize("name", sorted(STRESS))
+async def test_the_stress_scenarios_play_over_the_wire(name, backend):
+    scenario = get_scenario(name).resolve("small", {"clients": 5})
+    verdict = await run_once(scenario, create_session("wire", backend), seed=1)
+    assert verdict["converged"], verdict["anomalies"]
+    failed = {expectation for expectation, ok in verdict["expected"].items() if not ok}
+    assert failed == STRESS[name].get(backend, set()), verdict["anomalies"]

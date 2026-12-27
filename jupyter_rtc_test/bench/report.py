@@ -1,7 +1,7 @@
 """Markdown from suite results.
 
 - `render_report`: the detailed report of one suite on one platform: the
-  environment, then one table per scenario with Yjs and Loro side by side and
+  environment, then one table per scenario with Loro and Yjs side by side and
   their ratio.
 - `render_summary`: one report for both solutions across platforms: which side
   is better per operation and by how much, and the stress limits reached.
@@ -24,6 +24,8 @@ from .suite import LEVEL_TITLES, SUITE_SCHEMA, SUITES, SuiteError, describe, gro
 # Platforms in the order reports show them; any other name comes after.
 PLATFORM_ORDER = ("ubuntu-latest", "macos-latest", "windows-latest")
 BACKEND_TITLES = {"yjs": "Yjs", "loro": "Loro"}
+# The order in which a table, a cell or a sentence names the two stacks.
+SHOWN = ("loro", "yjs")
 # The level the at-a-glance table shows: the real server, as users meet it.
 GLANCE_LEVEL = "wire"
 
@@ -137,7 +139,7 @@ def _verdict_text(yjs: Optional[Dict[str, Any]], loro: Optional[Dict[str, Any]],
     if side == "missing":
         if yjs is None and loro is None:
             return "–"
-        ran = [BACKEND_TITLES[name] for name, cell in (("yjs", yjs), ("loro", loro)) if cell and cell["status"] == "ok"]
+        ran = [BACKEND_TITLES[name] for name, cell in (("loro", loro), ("yjs", yjs)) if cell and cell["status"] == "ok"]
         if len(ran) == 1:
             return f"**{ran[0]}** only"
         return "neither" if not ran else "–"
@@ -167,8 +169,8 @@ def _environment(document: Dict[str, Any]) -> List[str]:
         ("Memory", memory),
         ("Python", f"{env['python']} ({env.get('implementation') or 'CPython'})"),
         ("Node.js", f"{node} (on the machine; these suites run in Python)" if node else "not found (these suites run in Python)"),
-        ("Yjs stack", stack("pycrdt", "pycrdt-websocket", "jupyter-ydoc")),
         ("Loro stack", stack("loro", "loro-sync")),
+        ("Yjs stack", stack("pycrdt", "pycrdt-websocket", "jupyter-ydoc")),
         ("Transport", stack("websockets")),
         (
             "Run",
@@ -204,15 +206,19 @@ def _how_to_read(document: Dict[str, Any], threshold: float) -> List[str]:
         lines += [
             "- **Result**: `correct` means every client and the server ended with the same notebook, and that "
             "notebook is the expected one. The expected one is computed from the operations the clients issued, "
-            "without any CRDT: the cells that were loaded and inserted, each once, and in each cell the characters "
-            "that were there and those typed into it, each once, the initial ones in their order. Where concurrent "
-            "characters land between the others is each library's choice and is not judged.",
+            "without any CRDT: the cells that were loaded and inserted, each once, without the deleted ones, those "
+            "nobody moved in their order; in each cell the characters that were there and those typed into it, each "
+            "once, the initial ones in their order; the output text a kernel streamed into it; and for its execution "
+            "count and each metadata key, the last value written. Where the libraries are free to choose, either "
+            "choice is correct: where concurrent characters land between the others, whether a cell deleted by one "
+            "client and moved by another at the same time is kept, which of two values written at once stays.",
             "- **`did not converge`**: the replicas ended different from each other, or never agreed in the time "
             "a round may take. **`converged to another value`**: they all agree, but on a notebook that is not "
             "the expected one; what is missing or in excess follows. A timeout and an error are reported as such. "
             "Any of these is a failure, logged when it happens; the levels above a failed one are not run.",
             "- **Measured time** is all rounds of one repetition: the edits and the wait until every replica "
-            "agrees. **Time to convergence** is that wait for the last round. **Delivery** percentiles are over the rounds.",
+            "agrees, without the time the harness itself takes to compare the replicas. **Time to convergence** "
+            "is that wait for the last round. **Delivery** percentiles are over the rounds.",
             "- **Peak memory** is of the one process that holds the server and all the clients, interpreter included: "
             "the server's share is not measured apart.",
         ]
@@ -228,13 +234,13 @@ def _table(entry: Dict[str, Any], suite: str, threshold: float) -> List[str]:
     cells = _cells(entry, suite)
     first = "Clients" if suite == "stress" else "Level"
     lines = [
-        f"| {first} | Metric | Yjs median | Yjs p95 | Loro median | Loro p95 | Loro / Yjs | Better |",
+        f"| {first} | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for group in _groups(entry, suite):
         yjs, loro = cells.get((group, "yjs")), cells.get((group, "loro"))
         label = str(group) if suite == "stress" else f"`{group}`"
-        states = [describe(cell) if cell else "not run" for cell in (yjs, loro)]
+        states = [describe(cell) if cell else "not run" for cell in (loro, yjs)]
         if suite == "stress" or states != ["correct", "correct"]:
             lines.append(f"| {label} | Result | {_escape(states[0])} | | {_escape(states[1])} | | | |")
         for metric in entry["metrics"]:
@@ -250,8 +256,8 @@ def _table(entry: Dict[str, Any], suite: str, threshold: float) -> List[str]:
             side, _ = verdict(yjs, loro, metric, threshold)
             better = BACKEND_TITLES.get(side, "")
             lines.append(
-                f"| {label} | {METRICS[metric].label} | {shown(a, 'median')} | {shown(a, 'p95')} | "
-                f"{shown(b, 'median')} | {shown(b, 'p95')} | {ratio} | {better} |"
+                f"| {label} | {METRICS[metric].label} | {shown(b, 'median')} | {shown(b, 'p95')} | "
+                f"{shown(a, 'median')} | {shown(a, 'p95')} | {ratio} | {better} |"
             )
     return lines
 
@@ -259,6 +265,8 @@ def _table(entry: Dict[str, Any], suite: str, threshold: float) -> List[str]:
 def _levels_sentence(document: Dict[str, Any]) -> str:
     run, defined = document["clients"], document["clients_defined"]
     text = f"Levels run here: {', '.join(str(count) for count in run)} clients."
+    if any(len(_groups(entry, "stress")) < len(run) for entry in document["entries"]):
+        text += " A scenario with fewer rows runs up to its own top level."
     left = [count for count in defined if count not in run]
     if left and document["mode"] == "full":
         text += f" Not run on this platform: {', '.join(str(count) for count in left)} clients (the top level is set per platform)."
@@ -272,7 +280,7 @@ def render_report(document: Dict[str, Any], threshold: float = DEFAULT_THRESHOLD
     lines = [
         f"# {document['title']}: {document['platform']}",
         "",
-        f"Yjs and Loro through the same scenarios. {document['about']}",
+        f"Loro and Yjs through the same scenarios. {document['about']}",
         "",
         f"Measured on {_stamp(document)}, {where(document)}.",
         "",
@@ -301,13 +309,13 @@ def render_report(document: Dict[str, Any], threshold: float = DEFAULT_THRESHOLD
         else:
             lines.append(f"All {total} cells ran and ended with the right notebook on every replica.")
     else:
-        lines += [_levels_sentence(document), "", "| Scenario | Clients | Yjs | Loro |", "|---|---|---|---|"]
+        lines += [_levels_sentence(document), "", "| Scenario | Clients | Loro | Yjs |", "|---|---|---|---|"]
         for entry in document["entries"]:
             cells = _cells(entry, suite)
             for group in _groups(entry, suite):
                 states = [
                     _escape(describe(cells[(group, backend)])) if (group, backend) in cells else "not run"
-                    for backend in ("yjs", "loro")
+                    for backend in SHOWN
                 ]
                 lines.append(f"| {_escape(entry['title'])} | {group} | {states[0]} | {states[1]} |")
     for entry in document["entries"]:
@@ -388,7 +396,7 @@ def _stress_line(entry: Optional[Dict[str, Any]], metric: str, threshold: float)
 def _wrong_note(yjs: Optional[Dict[str, Any]], loro: Optional[Dict[str, Any]]) -> str:
     """Said beside a verdict: a side whose replicas agreed on another
     notebook than the expected one. It is not a slower run, it is a wrong one."""
-    wrong = [BACKEND_TITLES[name] for name, cell in (("yjs", yjs), ("loro", loro)) if cell and cell["status"] == "wrong-value"]
+    wrong = [BACKEND_TITLES[name] for name, cell in (("loro", loro), ("yjs", yjs)) if cell and cell["status"] == "wrong-value"]
     return f" ({' and '.join(wrong)} converged to another value)" if wrong else ""
 
 
@@ -399,21 +407,39 @@ def _wrong_values(document: Optional[Dict[str, Any]]) -> str:
     found = [
         f"{BACKEND_TITLES[cell['backend']]} at {group_of(cell, 'stress')} clients, {entry['title'].lower()}: {cell.get('difference')}"
         for entry in document["entries"]
+        for backend in SHOWN
         for cell in entry["cells"]
-        if cell["status"] == "wrong-value"
+        if cell["backend"] == backend and cell["status"] == "wrong-value"
     ]
     return _escape("; ".join(found)) if found else "none"
 
 
 def _limits(document: Optional[Dict[str, Any]]) -> str:
-    """The largest level each side passed in every scenario: `Yjs 50, Loro 10`."""
+    """How far each side went: in how many scenarios it ended correct at the
+    top level run, and the largest level it passed in each of the others."""
     if document is None:
         return "–"
+    total = len(document["entries"])
     sides = []
-    for backend in ("yjs", "loro"):
-        reached = [_largest_correct(entry, backend) for entry in document["entries"]]
-        sides.append(f"{BACKEND_TITLES[backend]} {min(reached) if all(reached) else 'none'}")
-    return ", ".join(sides) + f" (of {', '.join(str(count) for count in document['clients'])})"
+    for backend in SHOWN:
+        short = []
+        for entry in document["entries"]:
+            top = max(_groups(entry, "stress"))
+            reached = _largest_correct(entry, backend)
+            if reached != top:
+                short.append(f"{entry['title'].lower()}: {reached or 'none'} of {top}")
+        if short:
+            sides.append(
+                f"{BACKEND_TITLES[backend]}: the top level in {total - len(short)} of {total} "
+                f"scenario{'' if total == 1 else 's'}; "
+                + "; ".join(short)
+            )
+        else:
+            sides.append(
+                f"{BACKEND_TITLES[backend]}: the top level in "
+                + ("the one scenario run" if total == 1 else f"all {total} scenarios")
+            )
+    return _escape(". ".join(sides))
 
 
 def _ahead(sides: List[str]) -> str:
@@ -448,12 +474,13 @@ def _overall(speed_sides: List[str], stress_sides: List[str], platforms: int) ->
     """The one-line conclusion under the legend, from the same verdicts as
     the table: every operation on every platform counts once."""
     parts = []
-    measured = [side for side in speed_sides if side != "missing"]
-    if measured:
-        parts.append(f"with a single consumer {_ahead(measured)}")
+    # Stress first, as in the table.
     measured = [side for side in stress_sides if side != "missing"]
     if measured:
         parts.append(f"with many concurrent consumers, at the largest level reached, {_ahead(measured)}")
+    measured = [side for side in speed_sides if side != "missing"]
+    if measured:
+        parts.append(f"with a single consumer {_ahead(measured)}")
     if not parts:
         return None
     over = f"over {platforms} platforms" if platforms > 1 else "on this platform"
@@ -474,7 +501,7 @@ def render_summary(reports: Reports, threshold: float = DEFAULT_THRESHOLD, links
     from the summary to the directory that holds the platform reports."""
     platforms = list(reports)
     lines = [
-        "# Yjs and Loro: summary across platforms",
+        "# Loro and Yjs: summary across platforms",
         "",
         "The same scenarios on both stacks, on each platform: which side is better per operation and by how much, "
         "and how far each one went under load. Each platform has a detailed report with every figure.",
@@ -531,6 +558,14 @@ def render_summary(reports: Reports, threshold: float = DEFAULT_THRESHOLD, links
             "",
             stress["about"],
             "",
+            "### Scenarios",
+            "",
+            *[
+                f"- **{_escape(entry['title'])}** (`{entry['scenario']}`)"
+                + (f": {_escape(entry['note'])}" if entry.get("note") and stress["mode"] == "full" else "")
+                for entry in _entries(reports, "stress")
+            ],
+            "",
             "### Limits reached",
             "",
             "The largest number of clients with which a run ended correct: every replica equal to the server's, "
@@ -538,7 +573,7 @@ def render_summary(reports: Reports, threshold: float = DEFAULT_THRESHOLD, links
             "A run whose replicas agree on another notebook is a failure of its own, shown as "
             "`converged to another value`. The levels above a failed one are not run.",
             "",
-            "| Platform | Scenario | Levels run | Yjs correct up to | Loro correct up to | What stopped it |",
+            "| Platform | Scenario | Levels run | Loro correct up to | Yjs correct up to | What stopped it |",
             "|---|---|---|---|---|---|",
         ]
         for platform in platforms:
@@ -546,10 +581,10 @@ def render_summary(reports: Reports, threshold: float = DEFAULT_THRESHOLD, links
             if document is None:
                 continue
             for entry in document["entries"]:
-                failures = [text for text in (_first_failure(entry, backend) for backend in ("yjs", "loro")) if text]
-                reached = [_largest_correct(entry, backend) for backend in ("yjs", "loro")]
+                failures = [text for text in (_first_failure(entry, backend) for backend in SHOWN) if text]
+                reached = [_largest_correct(entry, backend) for backend in SHOWN]
                 lines.append(
-                    f"| `{platform}` | {_escape(entry['title'])} | {', '.join(str(count) for count in document['clients'])} | "
+                    f"| `{platform}` | {_escape(entry['title'])} | {', '.join(str(count) for count in _groups(entry, 'stress'))} | "
                     f"{reached[0] or 'none'} | {reached[1] or 'none'} | {_escape('; '.join(failures)) or 'nothing: every level run was correct'} |"
                 )
         lines += [
@@ -557,7 +592,7 @@ def render_summary(reports: Reports, threshold: float = DEFAULT_THRESHOLD, links
             "### Time for all clients to agree",
             "",
             "Measured time of a run (every round of edits and the wait until every replica agrees): "
-            "Yjs, Loro, then the better side.",
+            "Loro, Yjs, then the better side.",
             "",
             "| Scenario | Clients | " + " | ".join(f"`{platform}`" for platform in platforms) + " |",
             "|---|---|" + "---|" * len(platforms),
@@ -581,7 +616,7 @@ def render_summary(reports: Reports, threshold: float = DEFAULT_THRESHOLD, links
                         continue
                     figures = [
                         format_value(summary["median"], METRICS[metric].unit) if summary else "no figure"
-                        for summary in (_summary(yjs, metric), _summary(loro, metric))
+                        for summary in (_summary(loro, metric), _summary(yjs, metric))
                     ]
                     row.append(f"{figures[0]}, {figures[1]}: {_verdict_text(yjs, loro, metric, threshold)}")
                 lines.append(f"| {_escape(entry['title'])} | {group} | " + " | ".join(row) + " |")
@@ -593,7 +628,7 @@ def render_readme_block(reports: Reports, threshold: float = DEFAULT_THRESHOLD, 
     README. `links` is the path from the README to the reports directory."""
     platforms = list(reports)
     lines = [
-        "**Yjs versus Loro at a glance.** " + _legend(threshold),
+        "**Loro versus Yjs at a glance.** " + _legend(threshold),
         "",
         "| | " + " | ".join(f"`{platform}`" for platform in platforms) + " |",
         "|---|" + "---|" * len(platforms),

@@ -1,0 +1,57 @@
+{
+  "name": "structure-conflict",
+  "title": "Cells inserted and deleted under the typing",
+  "description": "In every round groups of clients aim at the same cell: one types in it while another deletes it and a third inserts a cell after it; then two delete the same cell at once while others type in it and insert around it. Every cell that nobody deleted must be there once with every character typed into it, and every deleted cell must be gone.",
+  "levels": [
+    "notebook",
+    "wire"
+  ],
+  "params": {
+    "clients": 4,
+    "rounds": 6,
+    "cells": 24,
+    "cell_size": 40
+  },
+  "sizes": {},
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "conflict",
+      "who": "all",
+      "roles": [
+        "type",
+        "delete",
+        "insert"
+      ],
+      "rounds": "$rounds",
+      "chunk": 3
+    },
+    {
+      "do": "conflict",
+      "who": "all",
+      "roles": [
+        "delete",
+        "delete",
+        "type",
+        "insert",
+        "insert"
+      ],
+      "rounds": "$rounds",
+      "chunk": 3
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": 2,
+      "cell": "random",
+      "at": "random",
+      "round": 2
+    }
+  ],
+  "expect": [
+    "unique-cell-ids"
+  ]
+}

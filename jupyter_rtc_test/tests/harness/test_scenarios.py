@@ -14,6 +14,12 @@ from jupyter_rtc_test.bench.scenarios import load_scenarios
 
 SCENARIOS = load_scenarios()
 CELLS = [(level, backend) for level in ("crdt", "notebook") for backend in ("yjs", "loro")]
+PLAYS = [
+    (name, level, backend)
+    for name in sorted(SCENARIOS)
+    for level, backend in CELLS
+    if level in SCENARIOS[name].levels
+]
 
 # (scenario, level, backend) -> the expectations that do not hold.
 KNOWN = {
@@ -35,13 +41,23 @@ KNOWN = {
     ("trouble-set-source", "crdt", "loro"): {"exact"},
     ("trouble-set-source", "notebook", "yjs"): {"exact"},
     ("trouble-set-source", "notebook", "loro"): {"exact"},
+    # The stress scenario that moves cells under the edits: on Yjs two moves
+    # of one cell leave two copies, and what was typed or streamed into the
+    # original while it was moved is lost.
+    ("move-conflict", "notebook", "yjs"): {"unique-cell-ids", "operations"},
 }
 # Random concurrent moves on Yjs may or may not hit the same cell twice.
 MAY_DUPLICATE = {("concurrent-cells", "crdt", "yjs"), ("concurrent-cells", "notebook", "yjs")}
 
 
-@pytest.mark.parametrize("level,backend", CELLS)
-@pytest.mark.parametrize("name", sorted(SCENARIOS))
+def test_the_stress_scenarios_need_a_notebook_model():
+    # Execution counts and metadata do not exist at the crdt level.
+    assert {name for name in SCENARIOS if "crdt" not in SCENARIOS[name].levels} == {
+        "structure-conflict", "move-conflict", "offline-churn", "burst-skew", "mixed-content", "long-history",
+    }
+
+
+@pytest.mark.parametrize("name,level,backend", PLAYS)
 async def test_scenario(name, level, backend):
     scenario = SCENARIOS[name].resolve("small")
     verdict = await run_once(scenario, create_session(level, backend), seed=1)

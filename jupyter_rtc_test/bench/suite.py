@@ -7,9 +7,10 @@ entry a scenario, its parameters and the metrics to show.
   every entry runs at every level (the library, the notebook model, a room
   server over websockets).
 - **stress**, many concurrent consumers: every entry runs with 2, 10, 50, 100
-  clients on a room server over websockets. A level that does not converge,
-  ends with a wrong notebook or runs out of time is a result; the levels above
-  it are not run for that backend.
+  clients on a room server over websockets (an entry may name fewer levels:
+  its own ``clients``). A level that does not converge, ends with a wrong
+  notebook or runs out of time is a result; the levels above it are not run
+  for that backend.
 
 `run_suite` plays a suite and returns one JSON document; `report.py` turns
 such documents into Markdown.
@@ -70,6 +71,9 @@ def load_suite(name: str = "speed") -> Dict[str, Any]:
         for metric in entry["headline"]:
             if metric not in entry["metrics"]:
                 raise SuiteError(f"Suite entry {entry['id']!r}: headline {metric!r} is not one of its metrics")
+        for count in entry.get("clients") or []:
+            if count not in suite["clients"]:
+                raise SuiteError(f"Suite entry {entry['id']!r}: {count} clients is not a level of the suite")
     for level in suite["levels"]:
         if level not in LEVELS:
             raise SuiteError(f"Suite: no level {level!r}")
@@ -155,7 +159,7 @@ def run_suite(
         cells = []
         stopped: Dict[str, str] = {}
         rows = [(level, None) for level in suite["levels"]] if name == "speed" else [
-            (suite["levels"][0], count) for count in clients
+            (suite["levels"][0], count) for count in clients if count in (entry.get("clients") or clients)
         ]
         for level, count in rows:
             for backend in BACKENDS:

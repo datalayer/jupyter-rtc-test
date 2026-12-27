@@ -1,0 +1,140 @@
+{
+  "name": "offline-churn",
+  "title": "Offline edits on many clients, a late joiner, a leaver",
+  "description": "A third of the clients go offline and keep typing and inserting cells while the others do the same; meanwhile a new client joins and one leaves for good; then all the offline ones reconnect at once. Twice, with another third. Every character typed and every cell inserted, online or offline, must be there once.",
+  "levels": [
+    "notebook",
+    "wire"
+  ],
+  "params": {
+    "clients": 6,
+    "ops": 6,
+    "round": 2,
+    "cells": 12,
+    "cell_size": 60
+  },
+  "sizes": {},
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$round",
+      "cell": "random",
+      "at": "random",
+      "round": "$round"
+    },
+    {
+      "do": "offline",
+      "who": {
+        "every": 3,
+        "from": 1
+      }
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$ops",
+      "cell": "random",
+      "at": "random",
+      "round": "$round"
+    },
+    {
+      "do": "cells",
+      "who": "all",
+      "ops": 2,
+      "round": 1,
+      "mix": {
+        "insert": 1
+      }
+    },
+    {
+      "do": "join",
+      "count": 1
+    },
+    {
+      "do": "leave",
+      "who": "writer"
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$ops",
+      "cell": "random",
+      "at": "random",
+      "round": "$round"
+    },
+    {
+      "do": "online",
+      "who": "offline",
+      "together": true
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$round",
+      "cell": "random",
+      "at": "random",
+      "round": "$round"
+    },
+    {
+      "do": "offline",
+      "who": {
+        "every": 3,
+        "from": 2
+      }
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$ops",
+      "cell": "random",
+      "at": "random",
+      "round": "$round"
+    },
+    {
+      "do": "cells",
+      "who": "all",
+      "ops": 2,
+      "round": 1,
+      "mix": {
+        "insert": 1
+      }
+    },
+    {
+      "do": "join",
+      "count": 1
+    },
+    {
+      "do": "leave",
+      "who": "writer"
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$ops",
+      "cell": "random",
+      "at": "random",
+      "round": "$round"
+    },
+    {
+      "do": "online",
+      "who": "offline",
+      "together": true
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$round",
+      "cell": "random",
+      "at": "random",
+      "round": "$round"
+    }
+  ],
+  "expect": [
+    "unique-cell-ids"
+  ]
+}

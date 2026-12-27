@@ -94,11 +94,23 @@ def test_the_stress_suite_runs_every_level_up_to_the_platform_limit():
     play = _play()
     document = run_suite(play, "stress", max_clients=50)
     assert document["clients"] == [2, 10, 50] and document["clients_defined"] == [2, 10, 50, 100]
+    assert [entry["id"] for entry in document["entries"]] == [
+        "same-cell", "whole-notebook", "cell-insert", "cell-delete", "cell-move",
+        "structure", "moves", "churn", "skew", "mixed", "history",
+    ]
+    # The cell operations of the speed suite, by every client at once, under the same names.
+    speed = {entry["id"] for entry in load_suite("speed")["entries"]}
+    assert {"cell-insert", "cell-delete", "cell-move"} <= speed
     for entry in document["entries"]:
+        # The long session stops at its own top level.
+        levels = (2, 10) if entry["id"] == "history" else (2, 10, 50)
+        assert entry.get("clients") == {"history": [2, 10], "churn": [2, 10, 50], "mixed": [2, 10, 50]}.get(entry["id"])
         assert [(cell["params"]["clients"], cell["backend"]) for cell in entry["cells"]] == [
-            (clients, backend) for clients in (2, 10, 50) for backend in ("yjs", "loro")
+            (clients, backend) for clients in levels for backend in ("yjs", "loro")
         ]
+        assert entry["note"] and "Correct means" in entry["note"]
     assert all(spec["level"] == "wire" and spec["warmup_overrides"] == {"clients": 2} for spec in play.seen)
+    assert "A scenario with fewer rows runs up to its own top level." in render_report(document)
     with pytest.raises(SuiteError):
         run_suite(_play(), "stress", max_clients=1)
 
@@ -116,10 +128,10 @@ def test_a_stress_level_that_fails_is_a_result_and_stops_that_backend_only():
     # It is reported, and the suite is still complete.
     assert problems(document) == []
     text = render_report(document)
-    assert "| 10 | Result | correct | | error: NotConverged: 10 clients did not converge | | | |" in text
-    assert "| 50 | Result | correct | | not run: 10 clients did not pass | | | |" in text
+    assert "| 10 | Result | error: NotConverged: 10 clients did not converge | | correct | | | |" in text
+    assert "| 50 | Result | not run: 10 clients did not pass | | correct | | | |" in text
     summary = render_summary({"here": {"stress": document}})
-    assert "| 100 | 2 | Loro at 10 clients: error: NotConverged: 10 clients did not converge |" in summary
+    assert "| 2 | 100 | Loro at 10 clients: error: NotConverged: 10 clients did not converge |" in summary
     assert "**Yjs** only" in summary
 
 
@@ -130,7 +142,7 @@ def test_a_backend_that_cannot_be_measured_is_a_problem_in_both_suites():
         f"typing · {level} · loro: unavailable: no loro-sync" for level in ("crdt", "notebook", "wire")
     ]
     stress = run_suite(_play({("loro", 2): ("unavailable", "no loro-sync")}), "stress", max_clients=2)
-    assert len(problems(stress)) == 2
+    assert len(problems(stress)) == len(load_suite("stress")["entries"])
     assert "All" not in render_report(speed).split("## Outcome")[1].split("##")[0]
 
 
@@ -158,11 +170,13 @@ def test_the_detailed_report_has_the_environment_and_one_table_per_scenario():
     assert text.startswith("# Speed, single consumer: ubuntu-latest\n")
     for row in ("| OS |", "| CPU |", "| Python |", "| Node.js |", "| Yjs stack |", "| Loro stack |"):
         assert row in text
-    assert text.count("| Level | Metric | Yjs median | Yjs p95 | Loro median | Loro p95 | Loro / Yjs | Better |") == len(
+    # Loro is named first, Yjs after.
+    assert text.index("| Loro stack |") < text.index("| Yjs stack |")
+    assert text.count("| Level | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |") == len(
         document["entries"]
     )
-    assert "| `crdt` | Operation p50 | 2 µs | 2.04 µs | 1 µs | 1.02 µs | 0.5× | Loro |" in text
-    assert "| `crdt` | Update bytes per edit | 1.95 KiB | 1.99 KiB | 3.91 KiB | 3.98 KiB | 2× | Yjs |" in text
+    assert "| `crdt` | Operation p50 | 1 µs | 1.02 µs | 2 µs | 2.04 µs | 0.5× | Loro |" in text
+    assert "| `crdt` | Update bytes per edit | 3.91 KiB | 3.98 KiB | 1.95 KiB | 1.99 KiB | 2× | Yjs |" in text
     assert f"All {len(document['entries']) * 6} cells ran" in text
     assert "local run" in text
 
@@ -187,7 +201,12 @@ def test_the_summary_covers_both_suites_on_every_platform(tmp_path):
     assert "| Typing, one keystroke per update | Update bytes per edit | **Yjs** 2× | **Yjs** 2× | **Yjs** 2× |" in text
     assert "| **Better in** | | Loro " in text
     assert "| `windows-latest` | Every client types in the same cell | 2, 10, 50 | 50 | 50 | nothing: every level run was correct |" in text
-    assert "| Every client types in the same cell | 50 | 50 µs, 25 µs: **Loro** 2× |" in text
+    assert "| `windows-latest` | A long session: 150 rounds on one notebook | 2, 10 | 10 | 10 | nothing: every level run was correct |" in text
+    # Every stress scenario is described, in a sentence or two.
+    described = text.split("### Scenarios")[1].split("###")[0]
+    for entry in load_suite("stress")["entries"]:
+        assert f"- **{entry['title']}** (`{entry['scenario']}`): {entry['note'][:60]}" in described
+    assert "| Every client types in the same cell | 50 | 25 µs, 50 µs: **Loro** 2× |" in text
     assert "[speed](./ubuntu-latest/speed.md)" in text and "local run" in text
     with pytest.raises(SuiteError):
         load_reports(tmp_path / "nothing")
@@ -198,15 +217,24 @@ def test_the_readme_block_is_the_summary_at_a_glance(tmp_path):
     block = render_readme_block(reports)
     assert "| | `ubuntu-latest` | `macos-latest` |" in block
     # The conclusion sits under the legend and counts the table's own verdicts.
-    assert block.splitlines()[2].startswith("**Overall, over 2 platforms:** with a single consumer **Loro** is the faster one")
-    assert "with many concurrent consumers, at the largest level reached, **Loro** is the faster one" in block
+    # Stress first, as in the table.
+    assert block.splitlines()[2].startswith(
+        "**Overall, over 2 platforms:** with many concurrent consumers, at the largest level reached, "
+        "**Loro** is the faster one (ahead in 22 of 22 comparisons, Yjs in 0); with a single consumer **Loro** is the faster one"
+    )
+    assert block.startswith("**Loro versus Yjs at a glance.**")
     assert "| Measured on | local run, " in block
     assert "| Typing, one keystroke per update: operation p50 | **Loro** 2× | **Loro** 2× |" in block
     assert "| Every client types in the same cell | 2: **Loro** 2× · 10: **Loro** 2× · 50: **Loro** 2× |" in block
-    assert "| Largest level that ended correct | Yjs 50, Loro 50 (of 2, 10, 50) |" in block
+    for entry in load_suite("stress")["entries"]:
+        assert f"| {entry['title']} | 2: **Loro** 2× · 10: **Loro** 2×" in block
+    assert (
+        "| Largest level that ended correct | Loro: the top level in all 11 scenarios. "
+        "Yjs: the top level in all 11 scenarios |"
+    ) in block
     assert "[speed](reports/macos-latest/speed.md) · [stress](reports/macos-latest/stress.md)" in block
     # One row per operation: it stays readable at a glance.
-    assert len(block.splitlines()) < 30
+    assert len(block.splitlines()) < 45
 
     readme = tmp_path / "README.md"
     readme.write_text(f"# Title\n\n{BEGIN_MARKER}\nold\n{END_MARKER}\n\nafter\n", encoding="utf-8")
@@ -219,7 +247,7 @@ def test_the_readme_block_is_the_summary_at_a_glance(tmp_path):
 def test_the_commands_write_the_reports_the_summary_and_the_readme(tmp_path, capsys):
     directory = _directory(tmp_path / "reports", ("ubuntu-latest",))
     assert cli.main(["summary", str(directory)]) == 0
-    assert (directory / "SUMMARY.md").read_text(encoding="utf-8").startswith("# Yjs and Loro")
+    assert (directory / "SUMMARY.md").read_text(encoding="utf-8").startswith("# Loro and Yjs")
     assert (directory / "ubuntu-latest" / "speed.md").is_file()
     assert (directory / "ubuntu-latest" / "stress.md").is_file()
     readme = tmp_path / "README.md"

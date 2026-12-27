@@ -24,6 +24,14 @@ jupyter rtc-test run --scenario trouble --level crdt,notebook,wire
 
 **The same text set twice is inserted twice.** Replacing a whole source is a deletion and an insertion; two clients doing it concurrently both insert, and neither library can know the two insertions are meant to be the same. Both models offer a call that writes only what differs, which makes it rarer, not impossible: tools that rewrite a source (formatters, restores, agents) should apply a diff, and one writer should do it.
 
+## Found by the stress suite
+
+The stress scenarios that aim the clients at the same cells ([scenarios](./scenarios.md)) check every run against what the operations define. Two things came out of them.
+
+**On Yjs, the missing move again.** `move-conflict` ends on another notebook from 2 clients on: cells there twice, the characters typed and the output streamed into a cell while it was moved lost, and a cell deleted after two moves had doubled it still there once. `cell-move`, where every client only moves cells, ends with cells there twice from 10 clients on. The same mechanism as the two move trouble spots above.
+
+**On Loro, a deleted cell can come back.** `structure-conflict` ends, with 100 clients (and with 50 on some runs), with a few deleted cells still in the notebook, on every replica alike. Two clients insert a cell at the same place at the same time; later one client deletes the second of the two while another inserts a cell between them. The notebook is a Loro tree with fractional indexes and nbmodel sets their jitter to 0, so the two cells hold the same index; to make room between them Loro gives the second one a new index, which is a move of that cell, and the move wins over the concurrent deletion. `test_deleting_a_cell_while_another_client_inserts_next_to_it` in `jupyter_rtc_test/tests/notebook/test_notebook.py` reproduces it with two replicas and four edits; a plain `LoroTree` with `enable_fractional_index(0)` does the same without any notebook model. Yjs passes this scenario at every level.
+
 ## Reported against the Yjs stack
 
 The trouble spots reproduce what users of `jupyter-collaboration` reported:

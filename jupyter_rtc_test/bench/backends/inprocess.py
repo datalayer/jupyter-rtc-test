@@ -7,7 +7,7 @@ edits, of applying updates, and the bytes a transport would have to carry.
 
 from __future__ import annotations
 
-from typing import Callable, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from ..model import Cell, Content, Replica
 from .base import Session
@@ -23,6 +23,8 @@ class InProcessSession(Session):
         self._factory = factory
         self._hub_peer = HUB_PEER
         self.hub: Optional[Replica] = None
+        # What a slow consumer has not read yet, by client.
+        self._held: Dict[int, List[bytes]] = {}
 
     async def start(self, clients: int, cells: List[Cell]) -> None:
         self.hub = self._factory(self._hub_peer)
@@ -36,15 +38,28 @@ class InProcessSession(Session):
         self.connected = set()
         self.hub = None
 
-    def _relay(self, source: Optional[int], update: bytes) -> None:
+    def _deliver(self, source: Optional[int], update: bytes) -> None:
+        """The fan-out of an update: a slow consumer's share waits."""
         size = len(update)
-        if source is not None:
-            self.wire.up(size)
-            self.hub.apply_update(update)
         for index in self.connected:
             if index != source:
-                self.replicas[index].apply_update(update)
+                if index in self.lagging:
+                    self._held.setdefault(index, []).append(update)
+                else:
+                    self.replicas[index].apply_update(update)
                 self.wire.down(size)
+
+    def _relay(self, source: Optional[int], update: bytes) -> None:
+        if source is not None:
+            self.wire.up(len(update))
+            self.hub.apply_update(update)
+        self._deliver(source, update)
+
+    def slow(self, client: int, seconds: float) -> None:
+        super().slow(client, seconds)
+        if seconds <= 0:
+            for update in self._held.pop(client, []):
+                self.replicas[client].apply_update(update)
 
     async def settle(self) -> None:
         # One pass is enough: applying a remote update creates no local one.
@@ -71,10 +86,7 @@ class InProcessSession(Session):
         offline_edits = replica.updates_since(hub_version)
         wire.sync(len(offline_edits))
         self.hub.apply_update(offline_edits)
-        for index in self.connected:
-            if index != client:
-                self.replicas[index].apply_update(offline_edits)
-                wire.down(len(offline_edits))
+        self._deliver(client, offline_edits)
 
     async def join(self) -> int:
         self.replicas.append(self._factory(len(self.replicas) + 1))

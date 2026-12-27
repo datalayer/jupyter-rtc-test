@@ -1,0 +1,60 @@
+{
+  "name": "burst-skew",
+  "title": "Pastes among keystrokes, with a slow consumer",
+  "description": "One client in ten pastes a large text in every round while the others type one character, all in the same few cells; the last client reads what the server sends late, so that it types in a notebook that is behind the others'. Every character pasted or typed must be there once.",
+  "levels": [
+    "notebook",
+    "wire"
+  ],
+  "params": {
+    "clients": 4,
+    "rounds": 6,
+    "paste": 1000,
+    "delay_ms": 30,
+    "cells": 4,
+    "cell_size": 200
+  },
+  "sizes": {},
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "slow",
+      "who": "last",
+      "delay_ms": "$delay_ms"
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$rounds",
+      "cell": "random",
+      "at": "random",
+      "round": 1,
+      "burst": {
+        "who": {
+          "every": 10,
+          "from": 0
+        },
+        "chunk": "$paste"
+      }
+    },
+    {
+      "do": "slow",
+      "who": "last",
+      "delay_ms": 0
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": 1,
+      "cell": "random",
+      "at": "random",
+      "round": 1
+    }
+  ],
+  "expect": [
+    "unique-cell-ids"
+  ]
+}

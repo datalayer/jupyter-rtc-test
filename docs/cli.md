@@ -30,7 +30,7 @@ Writes `<output-dir>/<platform>/speed.json`, `speed.md`, `stress.json`, `stress.
 | `--output-dir` | `local-reports` | Git-ignored. CI uses `ci-reports`. |
 | `--platform` | `local` | The name of this platform in the reports: CI passes the runner's (`ubuntu-latest`, ...). |
 | `--max-clients` | `50` | The top stress level to run, of 2, 10, 50, 100. CI passes 100 on Linux and 50 on macOS and Windows. |
-| `--budget` | `780` (`120` with `--quick`) | Seconds the suites may take together. After that no new measurement starts: the remaining ones are recorded as skipped, and the reports say so. |
+| `--budget` | `1500` (`180` with `--quick`) | Seconds the suites may take together. After that no new measurement starts: the remaining ones are recorded as skipped, and the reports say so. |
 | `--note` | | A few words on where it ran, shown with the results. |
 
 One measurement may take 300 seconds in the speed suite and 240 in the stress suite; past that it is recorded as timed out.

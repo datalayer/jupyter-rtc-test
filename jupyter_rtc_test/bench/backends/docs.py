@@ -22,6 +22,7 @@ class YDocReplica(Replica):
         self._pending: List[bytes] = []
         self._remote = False
         self._subscription = self.doc.observe(self._on_transaction)
+        self._print = _Fingerprint()
 
     def _on_transaction(self, event: TransactionEvent) -> None:
         # The document reports every transaction; only the local ones travel.
@@ -64,7 +65,26 @@ class YDocReplica(Replica):
     def fingerprint(self) -> tuple:
         # State vector and delete set: a deletion does not move the state vector.
         # Decoded and sorted: two encodings of one snapshot may order clients differently.
-        return canonical_snapshot(Snapshot.from_doc(self.doc).encode())
+        return self._print.of(self.doc)
+
+
+class _Fingerprint:
+    """The canonical snapshot of a Yjs document, decoded again only when its
+    encoding changed: a settle asks for it on every frame, of every replica,
+    and most of them did not move in between."""
+
+    __slots__ = ("_data", "_value")
+
+    def __init__(self) -> None:
+        self._data: Optional[bytes] = None
+        self._value: tuple = ()
+
+    def of(self, doc: Doc) -> tuple:
+        data = Snapshot.from_doc(doc).encode()
+        if data != self._data:
+            self._data = data
+            self._value = canonical_snapshot(data)
+        return self._value
 
 
 def canonical_snapshot(data: bytes) -> tuple:

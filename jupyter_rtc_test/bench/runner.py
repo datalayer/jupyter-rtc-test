@@ -8,13 +8,14 @@ durations go into typed arrays.
 
 from __future__ import annotations
 
+import asyncio
 import gc
 import json
 import math
 import time
 from array import array
 from collections import Counter
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .backends.base import Session, Unsupported
 from .model import Oracle, generate_cells
@@ -22,6 +23,9 @@ from .rng import Rng, stream_seed
 from .scenarios import Scenario
 
 perf_counter_ns = time.perf_counter_ns
+
+# What a client may do to the cell its group shares in a `conflict` step.
+CONFLICT_ROLES = ("type", "stream", "count", "meta", "move", "delete", "insert")
 
 # Streams of the seeded generator that are not a client's.
 SETUP_STREAM = 1_000_001
@@ -34,30 +38,58 @@ class Ledger:
 
     The oracle replays the operations one after the other, which is the
     expected notebook only when nothing is concurrent. The ledger keeps what
-    is true in any order: the cells that exist (the loaded ones and every
-    inserted one, each once), and for each cell the characters its source
-    must hold (the initial ones and every one typed into it, as a multiset),
-    the initial ones in their order.
+    is true in any order:
 
-    An operation whose effect depends on what it meets when it is merged
-    ends that part of the ledger: a deleted character or a replaced source
-    (two clients may delete the same character), a deleted cell (it may hold
-    what others typed). What is left is still checked.
+    - the cells: the loaded ones and every inserted one, each once, without
+      the deleted ones. A cell that one client deleted while another moved it
+      may be there or not (which of the two wins is the library's choice);
+    - the cells nobody moved, in the order they had;
+    - in each cell, the characters of its source (the initial ones and every
+      one typed into it, as a multiset), the initial ones in their order;
+    - in each cell, the text of its outputs: every chunk streamed into it,
+      in the order written when one client wrote them all;
+    - the execution count and each metadata key of a cell: the last value a
+      client wrote, one of them when several clients wrote it at once.
+
+    "At once" is counted in epochs: an epoch ends when a round was delivered
+    with every client online and none lagging, so that whatever is issued
+    next comes after it on every replica. Two operations of one epoch may be
+    concurrent; the ledger then accepts either outcome.
+
+    A deleted character or a replaced source ends what is known of the text
+    (two clients may delete the same character). What is left is still
+    checked. Every check is one pass over the cells.
     """
 
     def __init__(self) -> None:
         self.cells: Dict[str, Counter] = {}
         self.initial: Dict[str, str] = {}
         self.order: List[str] = []
+        # Output chunks of a cell in the order issued, and who wrote them.
+        self.outputs: Dict[str, List[str]] = {}
+        self.streamers: Dict[str, set] = {}
+        # cell id -> field -> (epoch of the last write, {client: its last value}).
+        self.fields: Dict[str, Dict[str, Tuple[int, Dict[int, Any]]]] = {}
+        # The epoch of the last deletion and of the last move of a cell.
+        self.deleted: Dict[str, int] = {}
+        self.moved: Dict[str, int] = {}
+        self.epoch = 0
         self.text_known = True
-        self.cells_known = True
-        self.order_known = True
 
     def load(self, cells: List[Dict[str, Any]]) -> None:
         self.cells = {cell["id"]: Counter(cell["source"]) for cell in cells}
         self.initial = {cell["id"]: cell["source"] for cell in cells}
         self.order = [cell["id"] for cell in cells]
-        self.text_known = self.cells_known = self.order_known = True
+        self.outputs = {cell["id"]: list(cell["outputs"]) for cell in cells if cell["outputs"]}
+        self.streamers = {}
+        self.fields = {}
+        self.deleted = {}
+        self.moved = {}
+        self.text_known = True
+
+    def synced(self) -> None:
+        """Every client holds everything issued so far."""
+        self.epoch += 1
 
     def typed(self, cell_id: str, text: str) -> None:
         self.cells.setdefault(cell_id, Counter()).update(text)
@@ -70,11 +102,34 @@ class Ledger:
         """A character was deleted or a source replaced."""
         self.text_known = False
 
-    def cell_deleted(self) -> None:
-        self.cells_known = False
+    def cell_deleted(self, cell_id: str) -> None:
+        self.deleted[cell_id] = self.epoch
 
-    def cell_moved(self) -> None:
-        self.order_known = False
+    def cell_moved(self, cell_id: str) -> None:
+        self.moved[cell_id] = self.epoch
+
+    def streamed(self, cell_id: str, client: int, text: str) -> None:
+        self.outputs.setdefault(cell_id, []).append(text)
+        self.streamers.setdefault(cell_id, set()).add(client)
+
+    def wrote(self, cell_id: str, field: str, client: int, value: Any) -> None:
+        """A client set a field of a cell: `execution_count`, or `metadata.<key>`."""
+        fields = self.fields.setdefault(cell_id, {})
+        entry = fields.get(field)
+        if entry is None or entry[0] != self.epoch:
+            entry = fields[field] = (self.epoch, {})
+        entry[1][client] = value
+
+    def _must_be_there(self, cell_id: str) -> Optional[bool]:
+        """True, False, or None when a move and a deletion may have crossed."""
+        deleted = self.deleted.get(cell_id)
+        if deleted is None:
+            return True
+        moved = self.moved.get(cell_id)
+        if moved is None or moved < deleted:
+            return False
+        # Moved after its deletion was known: it survived. In the same epoch: either.
+        return True if moved > deleted else None
 
     def differences(self, content: Dict[str, Any]) -> List[str]:
         """How `content` differs from what the operations define; empty when
@@ -83,42 +138,92 @@ class Ledger:
         found: List[str] = []
         cells = content["cells"]
         seen = Counter(cell["id"] for cell in cells)
-        if self.cells_known:
-            missing = [cell_id for cell_id in self.cells if cell_id not in seen]
-            extra = [cell_id for cell_id in seen if cell_id not in self.cells]
-            if missing:
-                found.append(f"{_count(len(missing), 'cell')} missing ({_some(missing)})")
-            if extra:
-                found.append(f"{_count(len(extra), 'cell')} that nobody created ({_some(extra)})")
-            if self.order_known:
-                initial = set(self.order)
-                kept = [cell["id"] for cell in cells if cell["id"] in initial]
-                if len(kept) == len(self.order) and kept != self.order:
-                    found.append("the initial cells are in another order")
-        short = long = moved = 0
-        where: List[str] = []
+        missing = [cell_id for cell_id in self.cells if cell_id not in seen and self._must_be_there(cell_id)]
+        extra = [cell_id for cell_id in seen if cell_id not in self.cells]
+        back = [cell_id for cell_id in seen if cell_id in self.deleted and self._must_be_there(cell_id) is False]
+        if missing:
+            found.append(f"{_count(len(missing), 'cell')} missing ({_some(missing)})")
+        if extra:
+            found.append(f"{_count(len(extra), 'cell')} that nobody created ({_some(extra)})")
+        if back:
+            found.append(f"{_count(len(back), 'deleted cell')} still there ({_some(back)})")
+        still = set(self.order)
+        kept = [cell["id"] for cell in cells if cell["id"] in still and cell["id"] not in self.moved]
+        if kept != [cell_id for cell_id in self.order if cell_id in seen and cell_id not in self.moved]:
+            if len(kept) == len(set(kept)):
+                found.append("cells that nobody moved are in another order")
+        short = long = shuffled = 0
+        out_short = out_long = out_shuffled = 0
+        stale = invented = 0
+        where: Dict[str, List[str]] = {}
         for index, cell in enumerate(cells):
             cell_id = cell["id"]
-            if not self.text_known or cell_id not in self.cells or seen[cell_id] != 1:
+            if cell_id not in self.cells or seen[cell_id] != 1:
                 continue
-            got, wanted = Counter(cell["source"]), self.cells[cell_id]
-            lacks = sum((wanted - got).values())
-            added = sum((got - wanted).values())
-            short += lacks
-            long += added
-            if lacks or added:
-                where.append(str(index))
-            elif not _is_subsequence(self.initial.get(cell_id, ""), cell["source"]):
-                moved += 1
-                where.append(str(index))
+            if self.text_known:
+                got, wanted = Counter(cell["source"]), self.cells[cell_id]
+                lacks = sum((wanted - got).values())
+                added = sum((got - wanted).values())
+                short += lacks
+                long += added
+                if lacks:
+                    where.setdefault("short", []).append(str(index))
+                if added:
+                    where.setdefault("long", []).append(str(index))
+                if not lacks and not added and not _is_subsequence(self.initial.get(cell_id, ""), cell["source"]):
+                    shuffled += 1
+                    where.setdefault("shuffled", []).append(str(index))
+            chunks = self.outputs.get(cell_id)
+            if chunks or cell["outputs"]:
+                written, text = "".join(chunks or ()), "".join(cell["outputs"])
+                if written != text:
+                    got, wanted = Counter(text), Counter(written)
+                    lacks = sum((wanted - got).values())
+                    added = sum((got - wanted).values())
+                    out_short += lacks
+                    out_long += added
+                    if lacks:
+                        where.setdefault("out_short", []).append(str(index))
+                    if added:
+                        where.setdefault("out_long", []).append(str(index))
+                    # Chunks of two writers at once may interleave; one writer's may not.
+                    if not lacks and not added and len(self.streamers.get(cell_id, ())) <= 1:
+                        out_shuffled += 1
+                        where.setdefault("out_shuffled", []).append(str(index))
+            fields = self.fields.get(cell_id, {})
+            metadata = cell.get("metadata") or {}
+            for field, (_, values) in fields.items():
+                value = cell.get(field) if field == "execution_count" else metadata.get(field[len("metadata."):])
+                if value not in values.values():
+                    stale += 1
+                    where.setdefault("stale", []).append(str(index))
+            unwritten = sum(1 for key in metadata if f"metadata.{key}" not in fields)
+            if cell.get("execution_count") is not None and "execution_count" not in fields:
+                unwritten += 1
+            if unwritten:
+                invented += unwritten
+                where.setdefault("invented", []).append(str(index))
+
+        def say(kind: str, text: str) -> None:
+            places = list(dict.fromkeys(where[kind]))
+            found.append(f"{text} in {'cell' if len(places) == 1 else 'cells'} {_some(places)}")
+
         if short:
-            found.append(f"{_count(short, 'character')} missing")
+            say("short", f"{_count(short, 'character')} missing")
         if long:
-            found.append(f"{_count(long, 'character')} that nobody typed")
-        if moved:
-            found.append(f"the initial text of {_count(moved, 'cell')} is not in its order")
-        if where:
-            found[-1] += f" in {'cell' if len(where) == 1 else 'cells'} {_some(where)}"
+            say("long", f"{_count(long, 'character')} that nobody typed")
+        if shuffled:
+            say("shuffled", f"the initial text of {_count(shuffled, 'cell')} is not in its order")
+        if out_short:
+            say("out_short", f"{_count(out_short, 'output character')} missing")
+        if out_long:
+            say("out_long", f"{_count(out_long, 'output character')} that nobody wrote")
+        if out_shuffled:
+            say("out_shuffled", f"the output of {_count(out_shuffled, 'cell')} is not in the order written")
+        if stale:
+            say("stale", f"{_count(stale, 'cell field')} without the last value written")
+        if invented:
+            say("invented", f"{_count(invented, 'cell field')} that nobody wrote")
         return found
 
 
@@ -186,12 +291,23 @@ class Run:
             return present[:-1]
         if isinstance(selector, list):
             return [int(i) for i in selector]
+        if isinstance(selector, dict) and set(selector) == {"every", "from"}:
+            # One client in `every`, starting with the one at `from`.
+            return present[int(selector["from"]) % int(selector["every"]) :: int(selector["every"])]
         raise ValueError(f"Unknown client selector {selector!r}")
 
+    async def _delivered(self, start: int) -> int:
+        """Deliver everything; the nanoseconds since `start`, without what
+        the session spent comparing the replicas (the harness's own work)."""
+        session = self.session
+        checked = session.check_ns
+        await session.settle()
+        return perf_counter_ns() - start - (session.check_ns - checked)
+
     async def settle(self) -> None:
-        start = perf_counter_ns()
-        await self.session.settle()
-        self.round_ns.append(perf_counter_ns() - start)
+        self.round_ns.append(await self._delivered(perf_counter_ns()))
+        if not self.offline and not self.session.lagging:
+            self.ledger.synced()
 
     # -- steps
 
@@ -212,6 +328,15 @@ class Run:
         coalesce = int(phase.get("batch", 1))
         if coalesce < 1 or (coalesce > 1 and (per_round % coalesce or delete)):
             raise ValueError("A typing round must be a multiple of its batch, without deletions")
+        # A burst: some clients write a paste where the others write a keystroke.
+        burst = phase.get("burst")
+        pasting = set(self.who(burst["who"])) if burst else set()
+        # A correction: with this chance a client deletes one character of
+        # what it has just typed. Nobody else has seen it, so no one else
+        # can have deleted it: the ledger still knows every character.
+        correct = float(phase.get("correct", 0))
+        if (burst or correct) and (coalesce > 1 or delete):
+            raise ValueError("A burst or a correction goes with plain typing, without a batch or deletions")
         done = 0
         while done < total:
             batch = min(per_round, total - done)
@@ -272,12 +397,19 @@ class Run:
                             position = 0
                         else:
                             position = rng.below(length + 1)
-                        text = rng.text(chunk)
+                        text = rng.text(int(burst["chunk"]) if client in pasting else chunk)
                         cell_id = replica.cell_id(cell)
                         start = perf_counter_ns()
                         replica.insert_text(cell, position, text)
                         op_ns.append(perf_counter_ns() - start)
                         oracle.insert_text(cell, position, text)
+                        if correct and rng.chance(correct):
+                            typo = rng.below(len(text))
+                            start = perf_counter_ns()
+                            replica.delete_text(cell, position + typo, 1)
+                            op_ns.append(perf_counter_ns() - start)
+                            oracle.delete_text(cell, position + typo, 1)
+                            text = text[:typo] + text[typo + 1 :]
                         ledger.typed(cell_id, text)
             done += batch
             self.ops += batch * len(who)
@@ -324,19 +456,21 @@ class Run:
                         self.ledger.inserted(cell_id, source)
                     elif kind == "delete":
                         index = rng.below(count)
+                        cell_id = replica.cell_id(index)
                         start = perf_counter_ns()
                         replica.delete_cell(index)
                         op_ns.append(perf_counter_ns() - start)
                         oracle.delete_cell(index)
-                        self.ledger.cell_deleted()
+                        self.ledger.cell_deleted(cell_id)
                     else:
                         source_index = rng.below(count)
                         target_index = rng.below(count)
+                        cell_id = replica.cell_id(source_index)
                         start = perf_counter_ns()
                         replica.move_cell(source_index, target_index)
                         op_ns.append(perf_counter_ns() - start)
                         oracle.move_cell(source_index, target_index)
-                        self.ledger.cell_moved()
+                        self.ledger.cell_moved(cell_id)
             done += batch
             self.ops += batch * len(who)
             await self.settle()
@@ -348,6 +482,7 @@ class Run:
         chunk = int(phase.get("chunk", 40))
         replica = self.session.replicas[client]
         cell = min(int(phase.get("cell", 0)), replica.cell_count() - 1)
+        cell_id = replica.cell_id(cell)
         rng = self.rng(client)
         oracle = self.oracle
         op_ns = self.op_ns
@@ -371,6 +506,7 @@ class Run:
                 op_ns.append(perf_counter_ns() - start)
             for text in texts:
                 oracle.append_output(cell, text)
+                self.ledger.streamed(cell_id, client, text)
             index += len(texts)
             if index % per_round == 0:
                 await self.settle()
@@ -404,12 +540,21 @@ class Run:
 
     async def step_online(self, phase: Dict[str, Any]) -> None:
         wire = self.session.wire
-        for client in self.who(phase.get("who", "offline")):
+        who = self.who(phase.get("who", "offline"))
+        if phase.get("together"):
+            # Every one of them comes back at once: one catch-up of all.
+            before = wire.total_bytes
+            start = perf_counter_ns()
+            await asyncio.gather(*(self.session.reconnect(client) for client in who))
+            self.reconnect_ns.append(await self._delivered(start))
+            self.reconnect_bytes += wire.total_bytes - before
+            self.offline.difference_update(who)
+            return
+        for client in who:
             before = wire.total_bytes
             start = perf_counter_ns()
             await self.session.reconnect(client)
-            await self.session.settle()
-            self.reconnect_ns.append(perf_counter_ns() - start)
+            self.reconnect_ns.append(await self._delivered(start))
             self.reconnect_bytes += wire.total_bytes - before
             self.offline.discard(client)
 
@@ -418,8 +563,7 @@ class Run:
         before = wire.total_bytes
         start = perf_counter_ns()
         client = await self.session.join()
-        await self.session.settle()
-        self.join_ns.append(perf_counter_ns() - start)
+        self.join_ns.append(await self._delivered(start))
         self.join_bytes += wire.total_bytes - before
         return client
 
@@ -464,21 +608,134 @@ class Run:
         target_index = int(phase["to"])
         for client in who:
             replica = self.session.replicas[client]
+            cell_id = replica.cell_id(source_index)
             start = perf_counter_ns()
             replica.move_cell(source_index, target_index)
             self.op_ns.append(perf_counter_ns() - start)
+            self.ledger.cell_moved(cell_id)
         self.oracle.move_cell(source_index, target_index)
-        self.ledger.cell_moved()
         self.ops += len(who)
         await self.settle()
+
+    async def step_slow(self, phase: Dict[str, Any]) -> None:
+        """Some clients become slow consumers: they read `delay_ms` late and
+        the rounds stop waiting for them, so that they edit a notebook that
+        is behind the others'. With a delay of 0 they read at once again."""
+        seconds = float(phase.get("delay_ms", 0)) / 1000.0
+        for client in self.who(phase.get("who", "last")):
+            self.session.slow(client, seconds)
+
+    async def step_conflict(self, phase: Dict[str, Any]) -> None:
+        """Rounds of edits aimed at the same cells. The clients are taken in
+        groups of as many as there are roles; in a round a group shares one
+        target cell and each of its clients plays one role on it, the roles
+        turning from round to round:
+
+        - ``type``: types in its source; ``stream``: appends to its output;
+        - ``count``: sets its execution count; ``meta``: sets its ``tag``;
+        - ``move``: moves it; ``delete``: deletes it;
+        - ``insert``: inserts a cell after it.
+
+        With more groups than half the cells, several groups share a target.
+        The oracle is not fed: nothing here is one after the other.
+        """
+        who = self.who(phase.get("who", "all"))
+        roles = list(phase["roles"])
+        for role in roles:
+            if role not in CONFLICT_ROLES:
+                raise ValueError(f"Unknown role {role!r}; there are: {', '.join(CONFLICT_ROLES)}")
+        chunk = int(phase.get("chunk", 1))
+        stream_chunk = int(phase.get("stream_chunk", 40))
+        cell_size = int(phase.get("cell_size", 20))
+        replicas = self.session.replicas
+        ledger = self.ledger
+        op_ns = self.op_ns
+        shared = self.shared
+        groups = -(-len(who) // len(roles))
+        for turn in range(int(phase["rounds"])):
+            # Whoever is online and not lagging holds the same cells in the
+            # same order after a round: one listing serves them all.
+            apart = self.offline | self.session.lagging
+            reference = next((client for client in who if client not in apart), who[0])
+            ids = replicas[reference].cell_ids()
+            together = {cell_id: index for index, cell_id in enumerate(ids)}
+            wanted = max(1, min(groups, len(ids) // 2))
+            targets = list(ids)
+            for index in range(min(wanted, len(targets))):
+                other = index + shared.below(len(targets) - index)
+                targets[index], targets[other] = targets[other], targets[index]
+            targets = targets[:wanted]
+            played = 0
+            for place, client in enumerate(who):
+                replica = replicas[client]
+                rng = self.rng(client)
+                role = roles[(place + turn) % len(roles)]
+                if client in apart:
+                    view = {cell_id: index for index, cell_id in enumerate(replica.cell_ids())}
+                else:
+                    view = together
+                target = targets[(place // len(roles)) % len(targets)] if targets else None
+                index = view.get(target)
+                if index is None:
+                    if role != "insert":
+                        continue  # this client's copy does not hold the cell
+                    index = -1
+                played += 1
+                if role == "type":
+                    position = rng.below(replica.text_length(index) + 1)
+                    text = rng.text(chunk)
+                    start = perf_counter_ns()
+                    replica.insert_text(index, position, text)
+                    op_ns.append(perf_counter_ns() - start)
+                    ledger.typed(target, text)
+                elif role == "stream":
+                    text = rng.text(stream_chunk)
+                    start = perf_counter_ns()
+                    replica.append_output(index, text)
+                    op_ns.append(perf_counter_ns() - start)
+                    ledger.streamed(target, client, text)
+                elif role == "count":
+                    self.sequence += 1
+                    value = self.sequence
+                    start = perf_counter_ns()
+                    replica.set_execution_count(index, value)
+                    op_ns.append(perf_counter_ns() - start)
+                    ledger.wrote(target, "execution_count", client, value)
+                elif role == "meta":
+                    self.sequence += 1
+                    tag = f"{client}-{self.sequence}"
+                    start = perf_counter_ns()
+                    replica.set_metadata(index, "tag", tag)
+                    op_ns.append(perf_counter_ns() - start)
+                    ledger.wrote(target, "metadata.tag", client, tag)
+                elif role == "move":
+                    to_index = rng.below(len(view))
+                    start = perf_counter_ns()
+                    replica.move_cell(index, to_index)
+                    op_ns.append(perf_counter_ns() - start)
+                    ledger.cell_moved(target)
+                elif role == "delete":
+                    start = perf_counter_ns()
+                    replica.delete_cell(index)
+                    op_ns.append(perf_counter_ns() - start)
+                    ledger.cell_deleted(target)
+                else:  # insert
+                    self.sequence += 1
+                    cell_id = f"new-{client}-{self.sequence}"
+                    source = rng.text(cell_size)
+                    start = perf_counter_ns()
+                    replica.insert_cell(index + 1, cell_id, source)
+                    op_ns.append(perf_counter_ns() - start)
+                    ledger.inserted(cell_id, source)
+            self.ops += played
+            await self.settle()
 
     async def step_reseed(self, phase: Dict[str, Any]) -> None:
         wire = self.session.wire
         before = wire.total_bytes
         start = perf_counter_ns()
         await self.session.reseed()
-        await self.session.settle()
-        self.reconnect_ns.append(perf_counter_ns() - start)
+        self.reconnect_ns.append(await self._delivered(start))
         self.reconnect_bytes += wire.total_bytes - before
 
     async def play(self) -> None:
@@ -658,6 +915,11 @@ async def run_once(
     }
     _distribution("op", run.op_ns, metrics)
     _distribution("round", run.round_ns, metrics)
+    # Whether a round takes longer as the history grows: the first tenth of
+    # the rounds beside the last tenth.
+    tenth = max(1, len(run.round_ns) // 10)
+    metrics["round_first_ns"] = percentile(sorted(run.round_ns[:tenth]), 0.50)
+    metrics["round_last_ns"] = percentile(sorted(run.round_ns[-tenth:]), 0.50)
     if run.join_ns:
         metrics["join_ns"] = sorted(run.join_ns)[len(run.join_ns) // 2]
         metrics["join_bytes"] = run.join_bytes / len(run.join_ns)

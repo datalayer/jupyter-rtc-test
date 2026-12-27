@@ -15,6 +15,8 @@ export const METRICS: Record<string, Metric> = {
   round_p95_ns: { label: 'Delivery p95', unit: 'ns', better: 'lower', help: '95th percentile of the time for a round of edits to reach every replica.' },
   round_p99_ns: { label: 'Delivery p99', unit: 'ns', better: 'lower', help: '99th percentile of the time for a round of edits to reach every replica.' },
   round_max_ns: { label: 'Delivery max', unit: 'ns', better: 'lower', help: 'Slowest round.' },
+  round_first_ns: { label: 'Delivery, first tenth of the rounds', unit: 'ns', better: 'lower', help: 'Median time of a round over the first tenth of the rounds, when the history is short.' },
+  round_last_ns: { label: 'Delivery, last tenth of the rounds', unit: 'ns', better: 'lower', help: 'Median time of a round over the last tenth of the rounds, when the history is long.' },
   convergence_ns: { label: 'Time to convergence', unit: 'ns', better: 'lower', help: 'Time for the last edits of the run to reach every replica.' },
   throughput_ops_s: { label: 'Throughput', unit: 'ops/s', better: 'higher', help: 'Edits per second over the measured time (edits and deliveries).' },
   measured_ns: { label: 'Measured time', unit: 'ns', better: 'lower', help: 'Edits, deliveries, joins and reconnections, without the harness.' },

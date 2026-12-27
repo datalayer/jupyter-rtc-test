@@ -8,7 +8,7 @@ from typing import Any, List
 from jupyter_ydoc import YNotebook
 from pycrdt import Map, Text
 
-from ..model import Cell, Content, to_nbformat
+from ..model import Cell, Content, plain_cell, to_nbformat
 from .base import BackendUnavailable
 from .docs import LoroDocReplica, YDocReplica
 
@@ -33,12 +33,15 @@ def ycells_content(ycells: Any) -> Content:
     cells = []
     for cell in ycells:
         outputs = cell.get("outputs")
+        metadata = cell.get("metadata")
         cells.append(
-            {
-                "id": cell["id"],
-                "source": str(cell["source"]),
-                "outputs": [str(o["text"]) for o in outputs] if outputs is not None else [],
-            }
+            plain_cell(
+                cell["id"],
+                str(cell["source"]),
+                [str(o["text"]) for o in outputs] if outputs is not None else [],
+                cell.get("execution_count"),
+                metadata.to_py() if metadata is not None and len(metadata) else None,
+            )
         )
     return {"cells": cells}
 
@@ -49,11 +52,13 @@ def loro_notebook_content(notebook: Any) -> Content:
         return {"cells": []}
     return {
         "cells": [
-            {
-                "id": cell["id"],
-                "source": cell["source"],
-                "outputs": [o.get("text", "") for o in cell.get("outputs") or []],
-            }
+            plain_cell(
+                cell["id"],
+                cell["source"],
+                [o.get("text", "") for o in cell.get("outputs") or []],
+                cell.get("execution_count"),
+                cell.get("metadata"),
+            )
             for cell in notebook.as_dict()["cells"]
         ]
     }
@@ -113,6 +118,12 @@ class YNotebookReplica(YDocReplica):
             stream = outputs[count - 1]["text"]
             stream.insert(len(stream), text)
 
+    def set_execution_count(self, cell: int, count: int) -> None:
+        self.cells[cell]["execution_count"] = count
+
+    def set_metadata(self, cell: int, key: str, value: str) -> None:
+        self.cells[cell]["metadata"][key] = value
+
     def to_json(self) -> Content:
         return ycells_content(self.cells)
 
@@ -170,6 +181,15 @@ class LoroNotebookReplica(LoroDocReplica):
             self.notebook.append_output(
                 cell, {"output_type": "stream", "name": "stdout", "text": text}
             )
+
+    def set_execution_count(self, cell: int, count: int) -> None:
+        self.notebook.set_execution_count(cell, count)
+
+    def set_metadata(self, cell: int, key: str, value: str) -> None:
+        self.notebook.set_cell_metadata(cell, key, value)
+
+    def cell_ids(self) -> List[str]:
+        return self.notebook.cell_ids()
 
     def batch(self) -> Any:
         return self.notebook.batch()

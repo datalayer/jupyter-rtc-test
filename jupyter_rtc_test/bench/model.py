@@ -4,6 +4,10 @@ A cell is ``{"id", "source", "outputs"}``: its source is text, its outputs are
 stream texts. That is the part of a notebook that real-time collaboration
 stresses, and it exists at every level: as plain CRDT types, as a notebook
 model, in a room over websockets, and behind a Jupyter server.
+
+From the notebook-model level on a cell also has an execution count and
+metadata. They are in the plain form only once set (``"execution_count"``,
+``"metadata"``): a cell nobody ran or tagged reads the same at every level.
 """
 
 from __future__ import annotations
@@ -19,6 +23,23 @@ Content = Dict[str, List[Cell]]
 
 def make_cell(cell_id: str, source: str = "", outputs: Optional[List[str]] = None) -> Cell:
     return {"id": cell_id, "source": source, "outputs": list(outputs or [])}
+
+
+def plain_cell(
+    cell_id: str,
+    source: str,
+    outputs: List[str],
+    execution_count: Optional[int] = None,
+    metadata: Optional[Dict[str, Any]] = None,
+) -> Cell:
+    """A cell in plain form, as `to_json` gives it: the execution count and
+    the metadata only once set."""
+    cell: Cell = {"id": cell_id, "source": source, "outputs": outputs}
+    if execution_count is not None:
+        cell["execution_count"] = int(execution_count)
+    if metadata:
+        cell["metadata"] = dict(metadata)
+    return cell
 
 
 def generate_cells(
@@ -101,8 +122,21 @@ class Editable(ABC):
         """Append to the cell's stream output, as a kernel printing does."""
 
     @abstractmethod
+    def set_execution_count(self, cell: int, count: int) -> None:
+        """Set the cell's execution count, as a kernel that ran it does."""
+
+    @abstractmethod
+    def set_metadata(self, cell: int, key: str, value: str) -> None:
+        """Set one key of the cell's metadata."""
+
+    def cell_ids(self) -> List[str]:
+        """The ids of the cells, as this copy orders them."""
+        return [self.cell_id(index) for index in range(self.cell_count())]
+
+    @abstractmethod
     def to_json(self) -> Content:
-        """The content in plain form: ``{"cells": [{"id", "source", "outputs"}]}``."""
+        """The content in plain form: ``{"cells": [{"id", "source", "outputs"}]}``,
+        with ``"execution_count"`` and ``"metadata"`` in the cells that have them."""
 
 
 class Replica(Editable):
@@ -196,5 +230,20 @@ class Oracle(Editable):
         else:
             outputs.append(text)
 
+    def set_execution_count(self, cell: int, count: int) -> None:
+        if 0 <= cell < len(self.cells):
+            self.cells[cell]["execution_count"] = count
+
+    def set_metadata(self, cell: int, key: str, value: str) -> None:
+        if 0 <= cell < len(self.cells):
+            self.cells[cell].setdefault("metadata", {})[key] = value
+
     def to_json(self) -> Content:
-        return {"cells": [make_cell(c["id"], c["source"], c["outputs"]) for c in self.cells]}
+        return {
+            "cells": [
+                plain_cell(
+                    c["id"], c["source"], list(c["outputs"]), c.get("execution_count"), c.get("metadata")
+                )
+                for c in self.cells
+            ]
+        }

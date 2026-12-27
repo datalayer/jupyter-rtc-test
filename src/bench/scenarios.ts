@@ -17,6 +17,10 @@ export const STEPS = [
   'set-source',
   'move-same',
   'reseed',
+  // Played by the Python harness only: the scenarios that use them are not
+  // defined at the crdt level, the one this runtime plays.
+  'conflict',
+  'slow',
 ] as const;
 
 export const EXPECTATIONS = ['exact', 'text-length', 'unique-cell-ids', 'cell-count'] as const;

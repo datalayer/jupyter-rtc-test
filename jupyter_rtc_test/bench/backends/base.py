@@ -66,7 +66,8 @@ class Session(ABC):
     Edits are made on `replicas[i]`, synchronously. Nothing travels until
     `settle()`, which delivers everything and returns when every connected
     replica holds the same operations: what clients do between two settles is
-    concurrent.
+    concurrent. A client in `lagging` is a slow consumer: it sends as the
+    others do and receives late, and a settle does not wait for it.
     """
 
     level: str = ""
@@ -76,6 +77,10 @@ class Session(ABC):
         self.wire = WireStats()
         self.replicas: List[Replica] = []
         self.connected: set = set()
+        self.lagging: set = set()
+        # Nanoseconds a settle spent comparing the replicas: the harness's
+        # own work, which a run takes out of what it measures.
+        self.check_ns = 0
 
     @abstractmethod
     async def start(self, clients: int, cells: List[Cell]) -> None:
@@ -98,6 +103,15 @@ class Session(ABC):
     @abstractmethod
     async def reconnect(self, client: int) -> None:
         """The client comes back and catches up, both ways."""
+
+    def slow(self, client: int, seconds: float) -> None:
+        """The client reads what the server sends `seconds` late and the
+        settles stop waiting for it; with 0 it reads at once again and the
+        next settle waits for it."""
+        if seconds > 0:
+            self.lagging.add(client)
+        else:
+            self.lagging.discard(client)
 
     async def leave(self, client: int) -> None:
         """The client is gone for good."""

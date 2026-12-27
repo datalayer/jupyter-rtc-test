@@ -1,7 +1,7 @@
 {
   "name": "stress",
   "title": "Stress, many concurrent consumers",
-  "about": "N clients are connected to one room server over websockets on localhost and all edit the same notebook at once. After every round of edits the run waits until every client and the server hold the same operations.",
+  "about": "N clients are connected to one room server over websockets on localhost and all edit the same notebook at once. After every round of edits the run waits until every client and the server hold the same operations. The first two scenarios are plain load and the next three are the cell operations of the speed suite done by every client at once; the others aim the clients at the same cells, take them offline, slow one down, mix outputs and metadata with the typing, or go on for many rounds.",
   "seed": 1,
   "repetitions": 3,
   "warmups": 1,
@@ -85,6 +85,305 @@
       ],
       "headline": [
         "measured_ns"
+      ]
+    },
+    {
+      "id": "cell-insert",
+      "title": "Every client inserts cells",
+      "scenario": "concurrent-cells",
+      "params": {
+        "ops": 4,
+        "round": 2,
+        "cells": 50,
+        "insert": 1,
+        "delete": 0,
+        "move": 0
+      },
+      "quick": {
+        "ops": 4,
+        "round": 2,
+        "cells": 50,
+        "insert": 1,
+        "delete": 0,
+        "move": 0
+      },
+      "note": "Each client inserts 4 cells at random positions of a notebook of 50 cells, 2 per round. The many-client counterpart of the speed suite's Insert cells. Correct means every replica is equal to the server's, the 50 cells are there in their order and every inserted cell is there once.",
+      "metrics": [
+        "measured_ns",
+        "throughput_ops_s",
+        "round_p50_ns",
+        "round_p95_ns",
+        "round_p99_ns",
+        "convergence_ns",
+        "op_p95_ns",
+        "wire_bytes",
+        "rss_peak_bytes",
+        "rss_retained_bytes"
+      ],
+      "headline": [
+        "measured_ns"
+      ]
+    },
+    {
+      "id": "cell-delete",
+      "title": "Every client deletes cells",
+      "scenario": "concurrent-cells",
+      "params": {
+        "ops": 4,
+        "round": 2,
+        "cells": 450,
+        "insert": 0,
+        "delete": 1,
+        "move": 0
+      },
+      "quick": {
+        "ops": 4,
+        "round": 2,
+        "cells": 450,
+        "insert": 0,
+        "delete": 1,
+        "move": 0
+      },
+      "note": "Each client deletes 4 cells at random positions of a notebook of 450 cells, 2 per round; two clients may delete the same cell. The many-client counterpart of the speed suite's Delete cells. Correct means every replica is equal to the server's, every deleted cell is gone and every other cell is there once, in its order.",
+      "metrics": [
+        "measured_ns",
+        "throughput_ops_s",
+        "round_p50_ns",
+        "round_p95_ns",
+        "round_p99_ns",
+        "convergence_ns",
+        "op_p95_ns",
+        "wire_bytes",
+        "rss_peak_bytes",
+        "rss_retained_bytes"
+      ],
+      "headline": [
+        "measured_ns"
+      ]
+    },
+    {
+      "id": "cell-move",
+      "title": "Every client moves cells",
+      "scenario": "concurrent-cells",
+      "params": {
+        "ops": 4,
+        "round": 2,
+        "cells": 50,
+        "insert": 0,
+        "delete": 0,
+        "move": 1
+      },
+      "quick": {
+        "ops": 4,
+        "round": 2,
+        "cells": 50,
+        "insert": 0,
+        "delete": 0,
+        "move": 1
+      },
+      "note": "Each client moves 4 cells between random positions of a notebook of 50 cells, 2 per round; two clients may move the same cell. The many-client counterpart of the speed suite's Move cells. Correct means every replica is equal to the server's, each of the 50 cells is there once, and the cells nobody moved are in their order. Yjs has no move: the cell is deleted and inserted again as a copy.",
+      "metrics": [
+        "measured_ns",
+        "throughput_ops_s",
+        "round_p50_ns",
+        "round_p95_ns",
+        "round_p99_ns",
+        "convergence_ns",
+        "op_p95_ns",
+        "wire_bytes",
+        "rss_peak_bytes",
+        "rss_retained_bytes"
+      ],
+      "headline": [
+        "measured_ns"
+      ]
+    },
+    {
+      "id": "structure",
+      "title": "Cells are inserted and deleted while others type in them",
+      "scenario": "structure-conflict",
+      "params": {
+        "rounds": 5
+      },
+      "quick": {
+        "rounds": 5
+      },
+      "note": "Groups of clients aim at the same cell in every round: one types in it while another deletes it and a third inserts a cell after it, then two delete the same cell at once while others type in it and insert around it; the roles turn from round to round. Correct means every cell that nobody deleted is there once with every character typed into it, every inserted cell is there once, and every deleted cell is gone.",
+      "metrics": [
+        "measured_ns",
+        "throughput_ops_s",
+        "round_p50_ns",
+        "round_p95_ns",
+        "round_p99_ns",
+        "convergence_ns",
+        "op_p95_ns",
+        "wire_bytes",
+        "rss_peak_bytes",
+        "rss_retained_bytes"
+      ],
+      "headline": [
+        "measured_ns"
+      ]
+    },
+    {
+      "id": "moves",
+      "title": "Cells are moved while others edit them",
+      "scenario": "move-conflict",
+      "params": {
+        "rounds": 4
+      },
+      "quick": {
+        "rounds": 4
+      },
+      "note": "Groups of clients aim at the same cell in every round: one moves it while another types in it, two move the same cell at once, one deletes it while another moves it, and a kernel streams output into it while it is moved. Correct means a moved cell is there once, with every character typed into it and every output chunk written to it; a cell deleted by one client and moved by another at the same time may be there or not.",
+      "metrics": [
+        "measured_ns",
+        "throughput_ops_s",
+        "round_p50_ns",
+        "round_p95_ns",
+        "round_p99_ns",
+        "convergence_ns",
+        "op_p95_ns",
+        "wire_bytes",
+        "rss_peak_bytes",
+        "rss_retained_bytes"
+      ],
+      "headline": [
+        "measured_ns"
+      ]
+    },
+    {
+      "id": "churn",
+      "title": "Clients go offline, edit and come back together",
+      "scenario": "offline-churn",
+      "params": {
+        "ops": 6,
+        "round": 2
+      },
+      "quick": {
+        "ops": 6,
+        "round": 2
+      },
+      "note": "A third of the clients go offline and keep typing and inserting cells while the others do the same; meanwhile a new client joins and one leaves for good; then all the offline ones reconnect at once. This happens twice, with another third. Correct means every character typed and every cell inserted, online or offline, is there once, on the late joiners too. Up to 50 clients.",
+      "metrics": [
+        "measured_ns",
+        "throughput_ops_s",
+        "round_p50_ns",
+        "round_p95_ns",
+        "round_p99_ns",
+        "convergence_ns",
+        "op_p95_ns",
+        "wire_bytes",
+        "rss_peak_bytes",
+        "rss_retained_bytes"
+      ],
+      "headline": [
+        "measured_ns"
+      ],
+      "clients": [
+        2,
+        10,
+        50
+      ]
+    },
+    {
+      "id": "skew",
+      "title": "A few clients paste while the others type, one reads late",
+      "scenario": "burst-skew",
+      "params": {
+        "rounds": 6,
+        "paste": 1000,
+        "delay_ms": 30
+      },
+      "quick": {
+        "rounds": 6,
+        "paste": 1000,
+        "delay_ms": 30
+      },
+      "note": "In each of 6 rounds one client in ten pastes 1,000 characters while the others type one, all in the same 4 cells; the last client reads what the server sends 30 ms late and the rounds do not wait for it, so it types in a notebook that is behind the others'. Then it catches up. Correct means every character pasted or typed is there once.",
+      "metrics": [
+        "measured_ns",
+        "throughput_ops_s",
+        "round_p50_ns",
+        "round_p95_ns",
+        "round_p99_ns",
+        "convergence_ns",
+        "op_p95_ns",
+        "wire_bytes",
+        "rss_peak_bytes",
+        "rss_retained_bytes"
+      ],
+      "headline": [
+        "measured_ns"
+      ]
+    },
+    {
+      "id": "mixed",
+      "title": "Outputs, metadata and execution counts change while the source is typed",
+      "scenario": "mixed-content",
+      "params": {
+        "rounds": 7
+      },
+      "quick": {
+        "rounds": 7
+      },
+      "note": "Groups of clients aim at the same cell in every round: a kernel streams output into it and sets its execution count, others set its metadata, type in its source and insert cells after it; two clients set the same field at once. Correct means the source and the output hold every character written, once, and each execution count and metadata key holds the value of one of its last writers. Up to 50 clients.",
+      "metrics": [
+        "measured_ns",
+        "throughput_ops_s",
+        "round_p50_ns",
+        "round_p95_ns",
+        "round_p99_ns",
+        "convergence_ns",
+        "op_p95_ns",
+        "wire_bytes",
+        "rss_peak_bytes",
+        "rss_retained_bytes"
+      ],
+      "headline": [
+        "measured_ns"
+      ],
+      "clients": [
+        2,
+        10,
+        50
+      ]
+    },
+    {
+      "id": "history",
+      "title": "A long session: 150 rounds on one notebook",
+      "scenario": "long-history",
+      "params": {
+        "ops": 300,
+        "round": 2,
+        "chunk": 2
+      },
+      "quick": {
+        "ops": 40,
+        "round": 2,
+        "chunk": 2
+      },
+      "note": "Each client types 2 characters twice per round, in cells picked at random among 8, and deletes one of the characters it has just typed half of the time: 150 rounds, so that the history of the document and its deleted characters keep growing. The two delivery rows give the time of a round at the start and at the end. Correct means every character typed and not deleted is there once. Up to 10 clients.",
+      "metrics": [
+        "measured_ns",
+        "throughput_ops_s",
+        "round_p50_ns",
+        "round_p95_ns",
+        "round_p99_ns",
+        "round_first_ns",
+        "round_last_ns",
+        "convergence_ns",
+        "op_p95_ns",
+        "wire_bytes",
+        "rss_peak_bytes",
+        "rss_retained_bytes"
+      ],
+      "headline": [
+        "measured_ns"
+      ],
+      "clients": [
+        2,
+        10
       ]
     }
   ]

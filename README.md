@@ -7,9 +7,9 @@
 > Yjs versus Loro for real-time collaboration on Jupyter notebooks, measured.
 
 <!-- BENCHMARK:BEGIN -->
-**Yjs versus Loro at a glance.** A cell names the side with the better figure and by how much: the ratio of the two medians (**Loro** 2× on a time means Loro took half the time; on a size, half the bytes). `≈` means the difference is under 10% or within the spread of the repetitions: that run cannot tell them apart. `–` means not measured there.
+**Loro versus Yjs at a glance.** A cell names the side with the better figure and by how much: the ratio of the two medians (**Loro** 2× on a time means Loro took half the time; on a size, half the bytes). `≈` means the difference is under 10% or within the spread of the repetitions: that run cannot tell them apart. `–` means not measured there.
 
-**Overall, over 3 platforms:** with a single consumer **Loro** is the faster one (ahead in 20 of 39 comparisons, Yjs in 12, 7 too close to call); with many concurrent consumers, at the largest level reached, **Loro** is the faster one (ahead in 6 of 6 comparisons, Yjs in 0).
+**Overall, over 3 platforms:** with many concurrent consumers, at the largest level reached, **Loro** is the faster one (ahead in 6 of 6 comparisons, Yjs in 0); with a single consumer **Loro** is the faster one (ahead in 20 of 39 comparisons, Yjs in 12, 7 too close to call).
 
 | | `ubuntu-latest` | `macos-latest` | `windows-latest` |
 |---|---|---|---|
@@ -17,7 +17,7 @@
 | **Stress, many concurrent consumers** (time for all to agree, by number of clients) |  |  |  |
 | Every client types in the same cell | 2: **Loro** 1.5× · 10: **Loro** 1.8× · 50: **Loro** 1.9× · 100: **Loro** 2.3× | 2: **Loro** 1.4× · 10: **Loro** 1.1× · 50: **Loro** 2.4× | 2: **Loro** 1.3× · 10: **Loro** 1.8× · 50: **Loro** 1.9× |
 | Every client edits across the notebook | 2: **Loro** 1.3× · 10: **Loro** 1.6× · 50: **Loro** 1.7× · 100: **Loro** 2× | 2: ≈ · 10: **Loro** 1.6× · 50: **Loro** 2.1× | 2: **Loro** 1.2× · 10: **Loro** 1.5× · 50: **Loro** 1.6× |
-| Largest level that ended correct | Yjs 100, Loro 100 (of 2, 10, 50, 100) | Yjs 50, Loro 50 (of 2, 10, 50) | Yjs 50, Loro 50 (of 2, 10, 50) |
+| Largest level that ended correct | Loro: the top level in all 2 scenarios. Yjs: the top level in all 2 scenarios | Loro: the top level in all 2 scenarios. Yjs: the top level in all 2 scenarios | Loro: the top level in all 2 scenarios. Yjs: the top level in all 2 scenarios |
 | **Speed, single consumer** (room server, websockets) |  |  |  |
 | Open a notebook of 100 cells: join time | **Yjs** 1.5× | ≈ | ≈ |
 | Open a notebook of 1,000 cells: load time | **Loro** 1.2× | ≈ | ≈ |
@@ -56,13 +56,13 @@ Every edit is drawn from a seeded generator, so both sides receive the same ones
 
 **Speed, single consumer.** One client edits and a second, passive one receives, so nothing is concurrent: this is the cost of each operation. Opening a notebook (load, join, save, read back, document size), typing one keystroke per update and coalesced, bulk paste, inserting, deleting and moving cells, streaming output per chunk and coalesced, catching up after an offline period, with the bytes each one puts on the wire. Each is run at the three levels above, once to warm up and then 5 times; the reports give the median and the p95 of those repetitions.
 
-**Stress, many concurrent consumers.** 2, 10, 50 and 100 clients on one room server over websockets, all editing the same notebook at once: in one cell, and across the notebook. For each level: whether every replica ended equal with no edit lost or doubled, the time for all of them to agree, throughput, delivery percentiles, bytes, memory. A level that does not converge, ends wrong or runs out of time is reported as that; the levels above it are not run for that side. The top level is 100 on Linux and 50 on macOS and Windows, whose CI runners are smaller.
+**Stress, many concurrent consumers.** 2, 10, 50 and 100 clients on one room server over websockets, all editing the same notebook at once: in one cell, and across the notebook; then aimed at the same cells (typing in a cell another client deletes or moves, two moves of one cell, a deletion against a move), going offline by thirds and coming back together with a late joiner and a leaver, pasting among keystrokes beside a slow consumer, streaming outputs and setting execution counts and metadata under the typing, and for 150 rounds on one notebook. For each level: whether every replica ended equal with no edit lost, doubled or invented, the time for all of them to agree, throughput, delivery percentiles, bytes, memory. A level that does not converge, ends wrong or runs out of time is reported as that; the levels above it are not run for that side. The top level is 100 on Linux and 50 on macOS and Windows, whose CI runners are smaller.
 
 [Scenarios](./docs/scenarios.md) lists every entry of both suites.
 
 ## Platforms and reports
 
-The [Benchmark workflow](./.github/workflows/benchmark.yaml) runs both suites on `ubuntu-latest`, `macos-latest` and `windows-latest`: on every push to `main`, on pull requests, every week and on demand. Each platform takes at most 13 minutes of measurement.
+The [Benchmark workflow](./.github/workflows/benchmark.yaml) runs both suites on `ubuntu-latest`, `macos-latest` and `windows-latest`: on every push to `main`, on pull requests, every week and on demand. Each platform takes at most 25 minutes of measurement.
 
 | Report | What it holds |
 |---|---|
@@ -95,7 +95,7 @@ python -m jupyter_rtc_test bench --quick
 python -m jupyter_rtc_test bench
 ```
 
-Both write the same files as CI into `local-reports/`: `local/speed.md`, `local/stress.md` (and the `.json` they come from) and `SUMMARY.md`. The full run takes a few minutes on a laptop and stops starting new measurements after 13 minutes. `--suite speed` or `--suite stress` runs one of the two. [Command line](./docs/cli.md) has the other commands.
+Both write the same files as CI into `local-reports/`: `local/speed.md`, `local/stress.md` (and the `.json` they come from) and `SUMMARY.md`. The full run takes a few minutes on a laptop and stops starting new measurements after 25 minutes. `--suite speed` or `--suite stress` runs one of the two. [Command line](./docs/cli.md) has the other commands.
 
 ## Correctness
 

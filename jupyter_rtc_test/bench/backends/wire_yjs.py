@@ -27,7 +27,7 @@ from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
 
 from ..model import Cell, Content, Replica, to_nbformat
-from .docs import canonical_snapshot
+from .docs import _Fingerprint
 from .notebook import YNotebookReplica, ycells_content
 from .wire import WireClient, WireSession
 
@@ -115,6 +115,7 @@ class YjsWireSession(YjsProtocolSession):
         self._rooms_task: Optional[asyncio.Task] = None
         self._listener: Any = None
         self._room: Optional[YRoom] = None
+        self._print = _Fingerprint()
         self._port = 0
 
     def _on_server_message(self, message: bytes) -> bool:
@@ -158,7 +159,7 @@ class YjsWireSession(YjsProtocolSession):
         return f"ws://127.0.0.1:{self._port}{ROOM_PATH}"
 
     def _server_fingerprint(self) -> Any:
-        return canonical_snapshot(Snapshot.from_doc(self._room.ydoc).encode())
+        return self._print.of(self._room.ydoc)
 
     def hub_content(self) -> Optional[Content]:
         return ycells_content(self._room.ydoc.get("cells", type=Array))

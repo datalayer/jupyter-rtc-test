@@ -1,7 +1,7 @@
 {
   "name": "concurrent-cells",
   "title": "Concurrent cell insert, delete and move",
-  "description": "Every client inserts, deletes and moves cells at random positions; clients exchange their edits every few operations.",
+  "description": "Every client inserts, deletes and moves cells at random positions; clients exchange their edits every few operations. The weights of the three operations are parameters: one alone has every client do that operation.",
   "levels": [
     "crdt",
     "notebook",
@@ -13,7 +13,10 @@
     "ops": 40,
     "round": 4,
     "cells": 20,
-    "cell_size": 40
+    "cell_size": 40,
+    "insert": 4,
+    "delete": 3,
+    "move": 3
   },
   "sizes": {
     "medium": {
@@ -38,9 +41,9 @@
       "ops": "$ops",
       "round": "$round",
       "mix": {
-        "insert": 4,
-        "delete": 3,
-        "move": 3
+        "insert": "$insert",
+        "delete": "$delete",
+        "move": "$move"
       }
     }
   ],

@@ -32,6 +32,8 @@ STEPS = (
     "set-source",
     "move-same",
     "reseed",
+    "conflict",
+    "slow",
 )
 
 # What a scenario may expect at the end, besides convergence:

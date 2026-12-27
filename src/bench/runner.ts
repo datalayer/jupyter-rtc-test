@@ -406,7 +406,11 @@ export class Run {
       reseed: phase => this.stepReseed(phase),
     };
     for (const phase of this.scenario.phases) {
-      await steps[phase.do](phase);
+      const step = steps[phase.do];
+      if (!step) {
+        throw new Unsupported(`The '${phase.do}' step runs in the Python harness`);
+      }
+      await step(phase);
     }
   }
 

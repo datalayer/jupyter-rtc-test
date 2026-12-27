@@ -10,6 +10,7 @@ receives on the client side.
 from __future__ import annotations
 
 import asyncio
+import time
 from abc import abstractmethod
 from typing import Any, List, Optional
 
@@ -26,7 +27,7 @@ POLL_SECONDS = 0.002
 
 
 class WireClient:
-    __slots__ = ("index", "replica", "socket", "reader", "synced", "state", "error")
+    __slots__ = ("index", "replica", "socket", "reader", "synced", "state", "error", "delay", "reads_until")
 
     def __init__(self, index: int, replica: Replica):
         self.index = index
@@ -36,6 +37,10 @@ class WireClient:
         self.synced = asyncio.Event()
         self.state: dict = {}
         self.error: Optional[str] = None
+        # A slow consumer: it leaves what arrives unread for `delay` seconds,
+        # then reads for as long, and so on.
+        self.delay = 0.0
+        self.reads_until = 0.0
 
 
 class WireSession(Session):
@@ -95,8 +100,12 @@ class WireSession(Session):
     # -- connections
 
     async def _read(self, client: WireClient) -> None:
+        loop = asyncio.get_running_loop()
         try:
             async for frame in client.socket:
+                if client.delay and loop.time() >= client.reads_until:
+                    await asyncio.sleep(client.delay)
+                    client.reads_until = loop.time() + client.delay
                 await self._on_frame(client, frame)
                 self._poke()
         except ConnectionClosed:
@@ -154,6 +163,11 @@ class WireSession(Session):
         self._clients = []
         self.replicas = []
 
+    def slow(self, client: int, seconds: float) -> None:
+        super().slow(client, seconds)
+        self._clients[client].delay = max(0.0, seconds)
+        self._clients[client].reads_until = 0.0
+
     async def settle(self) -> None:
         clients = [self._clients[index] for index in sorted(self.connected)]
         for client in clients:
@@ -161,14 +175,21 @@ class WireSession(Session):
                 frame = self._update_frame(update)
                 self.wire.up(len(frame))
                 await client.socket.send(frame)
+        # A slow consumer sends as the others do; nobody waits for it.
+        clients = [client for client in clients if client.index not in self.lagging]
+        if not clients:
+            return
         loop = asyncio.get_running_loop()
         deadline = loop.time() + TIMEOUT_SECONDS
         while True:
+            started = time.perf_counter_ns()
             prints = [client.replica.fingerprint() for client in clients]
             reference = self._server_fingerprint()
             if reference is None:
                 reference = prints[0]
-            if all(value == reference for value in prints):
+            agreed = all(value == reference for value in prints)
+            self.check_ns += time.perf_counter_ns() - started
+            if agreed:
                 return
             for client in clients:
                 if client.error:

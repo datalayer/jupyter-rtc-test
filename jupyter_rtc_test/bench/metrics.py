@@ -24,6 +24,8 @@ METRICS: Dict[str, Metric] = {
     "round_p95_ns": Metric("Delivery p95", "ns", "lower", "95th percentile of the time for a round of edits to reach every replica."),
     "round_p99_ns": Metric("Delivery p99", "ns", "lower", "99th percentile of the time for a round of edits to reach every replica."),
     "round_max_ns": Metric("Delivery max", "ns", "lower", "Slowest round."),
+    "round_first_ns": Metric("Delivery, first tenth of the rounds", "ns", "lower", "Median time of a round over the first tenth of the rounds, when the history is short."),
+    "round_last_ns": Metric("Delivery, last tenth of the rounds", "ns", "lower", "Median time of a round over the last tenth of the rounds, when the history is long."),
     "convergence_ns": Metric("Time to convergence", "ns", "lower", "Time for the last edits of the run to reach every replica."),
     "throughput_ops_s": Metric("Throughput", "ops/s", "higher", "Edits per second over the measured time (edits and deliveries)."),
     "measured_ns": Metric("Measured time", "ns", "lower", "Edits, deliveries, joins and reconnections, without the harness."),

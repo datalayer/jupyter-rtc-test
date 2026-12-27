@@ -42,9 +42,9 @@ jobs:
     # A push made by this workflow's own commit is not measured again.
     if: github.actor != 'github-actions[bot]'
     runs-on: ${{ matrix.os }}
-    # The two suites stop starting new cells after 13 minutes (the budget of
+    # The two suites stop starting new cells after 25 minutes (the budget of
     # `bench`); setup and the cell in flight fit in the rest.
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:

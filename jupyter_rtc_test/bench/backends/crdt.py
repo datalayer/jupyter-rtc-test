@@ -14,7 +14,10 @@ from loro import LoroList, LoroMap, LoroText
 from pycrdt import Array, Map, Text
 
 from ..model import Cell, Content
+from .base import Unsupported
 from .docs import LoroDocReplica, YDocReplica
+
+NO_METADATA = "The cells of the crdt level are a source and outputs: they hold no execution count or metadata"
 
 
 class YjsCrdtReplica(YDocReplica):
@@ -75,6 +78,12 @@ class YjsCrdtReplica(YDocReplica):
         else:
             stream = outputs[count - 1]
             stream.insert(len(stream), text)
+
+    def set_execution_count(self, cell: int, count: int) -> None:
+        raise Unsupported(NO_METADATA)
+
+    def set_metadata(self, cell: int, key: str, value: str) -> None:
+        raise Unsupported(NO_METADATA)
 
     def to_json(self) -> Content:
         return {
@@ -162,6 +171,12 @@ class LoroCrdtReplica(LoroDocReplica):
             stream = outputs.get(count - 1).container
         stream.insert(stream.len_unicode, text)
         self.commit()
+
+    def set_execution_count(self, cell: int, count: int) -> None:
+        raise Unsupported(NO_METADATA)
+
+    def set_metadata(self, cell: int, key: str, value: str) -> None:
+        raise Unsupported(NO_METADATA)
 
     def to_json(self) -> Content:
         return {

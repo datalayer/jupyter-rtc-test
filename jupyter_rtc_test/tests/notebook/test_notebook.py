@@ -92,3 +92,30 @@ def test_typing_in_a_cell_another_client_moved():
     sync(second, first)
     assert first.to_json() == second.to_json()
     assert first.to_json()["cells"][2] == {"id": "a", "source": "alpha typed", "outputs": []}
+
+
+def test_deleting_a_cell_while_another_client_inserts_next_to_it():
+    """Two cells inserted at the same place at the same time; then one client
+    deletes the second of them while the other inserts a cell between the two.
+    With YNotebook the deleted cell is gone. The Loro tree gave both cells the
+    same fractional index (nbmodel sets its jitter to 0): to make room between
+    them the insertion re-indexes the second one, which is a move, and that
+    move wins over the deletion. The deleted cell is back, on every replica."""
+    for factory, back in ((YNotebookReplica, False), (LoroNotebookReplica, True)):
+        first, second = pair(factory)
+        first.insert_cell(1, "x", "from the first")
+        second.insert_cell(1, "y", "from the second")
+        sync(first, second)
+        sync(second, first)
+        assert first.to_json() == second.to_json()
+        ids = first.cell_ids()
+        assert sorted(ids[1:3]) == ["x", "y"] and len(ids) == 5
+        doomed = ids[2]
+        first.delete_cell(2)
+        assert doomed not in first.cell_ids()
+        second.insert_cell(2, "z", "between the two")
+        sync(first, second)
+        sync(second, first)
+        assert first.to_json() == second.to_json()
+        assert (doomed in first.cell_ids()) is back
+        assert len(first.cell_ids()) == (6 if back else 5)
