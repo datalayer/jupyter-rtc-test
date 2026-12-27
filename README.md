@@ -11,7 +11,7 @@
 
 > **Overall, over 3 platforms:** with many concurrent consumers, at the largest level reached, **Loro** is the faster one (ahead in 17 of 33 comparisons, Yjs in 10, 6 too close to call); with a single consumer **Loro** is the faster one (ahead in 21 of 39 comparisons, Yjs in 12, 6 too close to call).
 
-**Reliability first.** A slow notebook is an annoyance; a wrong one is lost work. In the run of commit `fe0a5f1`, on the 3 platforms: Loro ended every level of 33 of 33 stress scenarios on the right notebook. Yjs ended every level of 27 of 33 stress scenarios on the right notebook; in 6 its replicas agree on a notebook that is not the one the operations define (the row on values converged to says what is wrong in it). This suite also caught a fault on our side: an earlier run had Loro bringing deleted cells back at 100 clients. The cause was the way nbmodel placed a cell between two others inserted at the same place; it is fixed in nbmodel 2.1.1.
+**Reliability first.** A slow notebook is an annoyance; a wrong one is lost work. In the run of commit `fe0a5f1`, on the 3 platforms: Loro ended every level of 33 of 33 stress scenarios on the right notebook. Yjs ended every level of 27 of 33 stress scenarios on the right notebook; in 6 its replicas agree on a notebook that is not the one the operations define (the row on values converged to says what is wrong in it).
 
 | | `ubuntu-latest` | `macos-latest` | `windows-latest` |
 |---|---|---|---|

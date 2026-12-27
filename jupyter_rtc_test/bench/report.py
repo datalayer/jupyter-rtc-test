@@ -502,16 +502,8 @@ def _reliability(documents: List[Dict[str, Any]]) -> Optional[str]:
         said.append(text)
     return (
         "**Reliability first.** A slow notebook is an annoyance; a wrong one is lost work. "
-        f"In {run}, {where}: " + ". ".join(said) + ". " + RELIABILITY_NOTE
+        f"In {run}, {where}: " + ". ".join(said) + "."
     )
-
-
-# What the suite found on the Loro side, said beside the result it led to.
-RELIABILITY_NOTE = (
-    "This suite also caught a fault on our side: an earlier run had Loro bringing deleted cells back at 100 clients. "
-    "The cause was the way nbmodel placed a cell between two others inserted at the same place; "
-    "it is fixed in nbmodel 2.1.1."
-)
 
 
 def _overall(speed_sides: List[str], stress_sides: List[str], platforms: int) -> Optional[str]:
