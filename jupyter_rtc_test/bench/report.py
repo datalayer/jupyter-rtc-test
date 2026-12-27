@@ -471,13 +471,13 @@ def _top_level_side(entry: Dict[str, Any], metric: str, threshold: float) -> str
 
 
 def _reliability(documents: List[Dict[str, Any]]) -> Optional[str]:
-    """How often each side ended correct at every level run, over every
-    stress scenario on every platform, and how often it agreed on a wrong
-    notebook. It is said first: a wrong notebook is worse than a slow one."""
+    """The paragraph under the conclusion: how often each side ended correct
+    at every level run, over every stress scenario on every platform, and
+    how often it agreed on a wrong notebook."""
     total = sum(len(document["entries"]) for document in documents)
     if not total:
         return None
-    said = []
+    counts: Dict[str, Tuple[int, int]] = {}
     for backend in SHOWN:
         correct = wrong = 0
         for document in documents:
@@ -486,23 +486,38 @@ def _reliability(documents: List[Dict[str, Any]]) -> Optional[str]:
                     correct += 1
                 if any(cell["backend"] == backend and cell["status"] == "wrong-value" for cell in entry["cells"]):
                     wrong += 1
-        text = f"**{BACKEND_TITLES[backend]}** in {correct} of {total}"
+        counts[backend] = (correct, wrong)
+    commits = sorted({document["commit"] for document in documents if document.get("commit")})
+    run = f"the run of commit `{commits[0]}`" if len(commits) == 1 else "the last complete run"
+    where = f"on the {len(documents)} platforms" if len(documents) > 1 else "on this platform"
+    said = []
+    for backend in SHOWN:
+        correct, wrong = counts[backend]
+        text = f"{BACKEND_TITLES[backend]} ended every level of {correct} of {total} stress scenarios on the right notebook"
         if wrong:
-            text += f" ({wrong} converged to another value)"
+            text += (
+                f"; in {wrong} its replicas agree on a notebook that is not the one the operations define "
+                "(the row on values converged to says what is wrong in it)"
+            )
         said.append(text)
-    return "under load, every level run ended on the right notebook for " + ", for ".join(said) + " stress scenarios"
+    return (
+        "**Reliability first.** A slow notebook is an annoyance; a wrong one is lost work. "
+        f"In {run}, {where}: " + ". ".join(said) + ". " + RELIABILITY_NOTE
+    )
 
 
-def _overall(
-    speed_sides: List[str], stress_sides: List[str], platforms: int, stress_documents: Optional[List[Dict[str, Any]]] = None
-) -> Optional[str]:
-    """The conclusion under the legend, as a quote, from the same results as
-    the table: reliability first, then who is faster. Every operation on
-    every platform counts once."""
+# What the suite found on the Loro side, said beside the result it led to.
+RELIABILITY_NOTE = (
+    "This suite also caught a fault on our side: an earlier run had Loro bringing deleted cells back at 100 clients. "
+    "The cause was the way nbmodel placed a cell between two others inserted at the same place; "
+    "it is fixed in nbmodel 2.1.1."
+)
+
+
+def _overall(speed_sides: List[str], stress_sides: List[str], platforms: int) -> Optional[str]:
+    """The conclusion under the legend, as a quote, from the same verdicts as
+    the table: every operation on every platform counts once."""
     parts = []
-    reliability = _reliability(stress_documents or [])
-    if reliability:
-        parts.append(reliability)
     # Stress first, as in the table.
     measured = [side for side in stress_sides if side != "missing"]
     if measured:
@@ -731,8 +746,11 @@ def render_readme_block(reports: Reports, threshold: float = DEFAULT_THRESHOLD, 
         "A column named `local` was measured on a developer machine, not in CI.",
     ]
     stress_documents = [document for document in (reports[platform].get("stress") for platform in platforms) if document]
-    overall = _overall(speed_sides, stress_sides, len(platforms), stress_documents)
+    overall = _overall(speed_sides, stress_sides, len(platforms))
     if overall:
         # Right under the legend, before the table it sums up.
         lines[1:1] = ["", overall]
+        reliability = _reliability(stress_documents)
+        if reliability:
+            lines[3:3] = ["", reliability]
     return "\n".join(lines)

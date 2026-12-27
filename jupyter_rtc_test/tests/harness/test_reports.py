@@ -219,12 +219,15 @@ def test_the_readme_block_is_the_summary_at_a_glance(tmp_path):
     # The conclusion sits under the legend and counts the table's own verdicts.
     # Stress first, as in the table.
     assert block.splitlines()[2].startswith(
-        "> **Overall, over 2 platforms:** under load, every level run ended on the right notebook for "
-        "**Loro** in 22 of 22, for **Yjs** in 22 of 22 stress scenarios; "
-        "with many concurrent consumers, at the largest level reached, "
+        "> **Overall, over 2 platforms:** with many concurrent consumers, at the largest level reached, "
         "**Loro** is the faster one (ahead in 22 of 22 comparisons, Yjs in 0); with a single consumer **Loro** is the faster one"
     )
     assert block.startswith("**Loro versus Yjs at a glance.**")
+    # Reliability is said right under the conclusion, from the same run.
+    assert block.splitlines()[4].startswith(
+        "**Reliability first.** A slow notebook is an annoyance; a wrong one is lost work. In "
+    )
+    assert "Loro ended every level of 22 of 22 stress scenarios on the right notebook. Yjs ended every level of 22 of 22" in block
     assert "| Measured on | local run, " in block
     assert "| Typing, one keystroke per update: operation p50 | **Loro** 2× | **Loro** 2× |" in block
     assert "| Every client types in the same cell | 2: **Loro** 2× · 10: **Loro** 2× · 50: **Loro** 2× |" in block
