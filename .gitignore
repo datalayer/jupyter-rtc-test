@@ -16,6 +16,9 @@ jupyter_rtc_test/labextension
 # Version file is handled by hatchling
 jupyter_rtc_test/_version.py
 
+# The room server's local store (LevelDB), written by a local run
+data-server/
+
 # Benchmark runs: local reports, what CI downloads, and the JSON beside published reports
 local-reports/
 ci-reports/
