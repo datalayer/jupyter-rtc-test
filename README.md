@@ -52,6 +52,8 @@ The table above is written by a program from the last complete run. Each column 
 
 Every edit is drawn from a seeded generator, so both sides receive the same ones, and every run is checked: the replicas must agree, on the expected content.
 
+**A tree, not a list.** Loro has a data structure Yjs does not have: a movable tree. In nbmodel a notebook is a tree and every cell is a node with its own identity, so the API works on nodes: insert, delete and move are each one operation that keeps the cell's id, text, outputs and metadata together. Yjs offers lists, maps and text, and no move: `jupyter_ydoc` moves a cell by deleting it and inserting a copy, so two concurrent moves of one cell leave two copies. The stress suite measures both sides of this, in the cell insert, delete and move scenarios.
+
 ## The two suites
 
 **Speed, single consumer.** One client edits and a second, passive one receives, so nothing is concurrent: this is the cost of each operation. Opening a notebook (load, join, save, read back, document size), typing one keystroke per update and coalesced, bulk paste, inserting, deleting and moving cells, streaming output per chunk and coalesced, catching up after an offline period, with the bytes each one puts on the wire. Each is run at the three levels above, once to warm up and then 5 times; the reports give the median and the p95 of those repetitions.
