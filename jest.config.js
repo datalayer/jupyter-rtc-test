@@ -1,68 +1,29 @@
 /*
- * Copyright (c) Jupyter Development Team.
- * Distributed under the terms of the Modified BSD License.
+ * The correctness suites of the TypeScript backends, one folder per layer.
+ * They run in Node: no browser, no server. TypeScript is transpiled without
+ * type-checking (the compiler does that); the ESM-only packages go through
+ * Babel.
  */
-const path = require('path');
+const esModules = ['@jupyter/ydoc', '@jupyterlab', 'nanoid'].join('|');
 
-const func = require('@jupyterlab/testutils/lib/jest-config');
-const jlabConfig = func(__dirname);
-
-const esModules = [
-  '@codemirror',
-  '@jupyterlab',
-  '@jupyter',
-  'lib0',
-  'lib0/websocket',
-  'nanoid',
-  'vscode\\-ws\\-jsonrpc',
-  'y\\-protocols',
-  'y\\-websocket',
-  'y\\-webrtc',
-  'yjs'
-].join('|');
-/*
-const {
-  moduleFileExtensions,
-  moduleNameMapper,
-  preset,
-  setupFilesAfterEnv,
-  setupFiles,
-  testPathIgnorePatterns,
-  transform
-} = jlabConfig;
-*/
 module.exports = {
-  /*
-  ...jlabConfig,
-  moduleFileExtensions,
-  moduleNameMapper,
-  preset,
-  setupFilesAfterEnv,
-  setupFiles,
-  testPathIgnorePatterns,
-  transform,
-  automock: false,
-*/
-  //  collectCoverageFrom: [
-  //    'src/**/*.{ts,tsx}',
-  //    '!src/**/*.d.ts',
-  //    '!src/**/.ipynb_checkpoints/*'
-  //  ],
-  /*
-  coverageDirectory: 'coverage',
-  coverageReporters: ['lcov', 'text'],
-  globals: {
-    'ts-jest': {
-      tsconfig: 'tsconfig.json'
-    }
-  },
-*/
-  testRegex: '(/__tests__/.*(test|spec))\\.[jt]sx?$',
-  testPathIgnorePatterns: ['/node_modules/', 'lib'],
-  transformIgnorePatterns: [`/node_modules/(?!${esModules}).+`],
+  testEnvironment: 'node',
+  testRegex: '/src/__tests__/.*\\.spec\\.ts$',
+  testPathIgnorePatterns: ['/node_modules/', '/lib/'],
+  setupFiles: ['<rootDir>/src/__tests__/setup.ts'],
+  transformIgnorePatterns: [`/node_modules/(?!(${esModules})/)`],
   transform: {
-    '^.+\\.(ts)$': 'ts-jest',
-    '^.+\\.[jt]sx?$': ['babel-jest']
+    '^.+\\.tsx?$': [
+      'ts-jest',
+      {
+        tsconfig: {
+          module: 'commonjs',
+          esModuleInterop: true,
+          target: 'ES2022',
+          isolatedModules: true,
+        },
+      },
+    ],
+    '^.+\\.m?jsx?$': 'babel-jest',
   },
-  preset: 'jest-playwright-preset'
 };

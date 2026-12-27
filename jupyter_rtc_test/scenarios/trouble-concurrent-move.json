@@ -1,0 +1,35 @@
+{
+  "name": "trouble-concurrent-move",
+  "title": "Trouble spot: two clients move the same cell",
+  "description": "Every client moves the same cell to the same place at the same time. The notebook must still hold each cell once.",
+  "trouble": "duplicate-cells",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire",
+    "jupyter"
+  ],
+  "params": {
+    "clients": 2,
+    "cells": 8,
+    "cell_size": 40
+  },
+  "sizes": {},
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "move-same",
+      "who": "all",
+      "from": 1,
+      "to": 5
+    }
+  ],
+  "expect": [
+    "exact",
+    "unique-cell-ids",
+    "cell-count"
+  ]
+}

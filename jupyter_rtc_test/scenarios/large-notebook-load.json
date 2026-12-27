@@ -1,0 +1,52 @@
+{
+  "name": "large-notebook-load",
+  "title": "Large notebook load",
+  "description": "A client loads a whole notebook (cells x size, with outputs) into an empty document, the others receive it, then a new client joins and receives it as its initial sync.",
+  "trouble": "slow-initial-sync",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire",
+    "jupyter"
+  ],
+  "params": {
+    "clients": 2,
+    "cells": 100,
+    "cell_size": 400,
+    "outputs": 1,
+    "output_size": 400
+  },
+  "sizes": {
+    "medium": {
+      "cells": 1000,
+      "cell_size": 1000,
+      "output_size": 2000
+    },
+    "large": {
+      "cells": 5000,
+      "cell_size": 2000,
+      "output_size": 10000
+    }
+  },
+  "setup": {
+    "cells": 0,
+    "cell_size": 0
+  },
+  "phases": [
+    {
+      "do": "load",
+      "cells": "$cells",
+      "cell_size": "$cell_size",
+      "outputs": "$outputs",
+      "output_size": "$output_size"
+    },
+    {
+      "do": "join",
+      "count": 1
+    }
+  ],
+  "expect": [
+    "exact",
+    "unique-cell-ids"
+  ]
+}

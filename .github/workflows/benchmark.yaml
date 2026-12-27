@@ -1,0 +1,91 @@
+name: Benchmark
+
+# Runs the Yjs versus Loro comparison suite, keeps its JSON result as an
+# artifact, and refreshes the results section of the README on main.
+
+on:
+  push:
+    branches: [main]
+    # The refreshed README is pushed by this workflow: it must not start it again.
+    paths-ignore:
+      - README.md
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    # A push made by this workflow's own commit is not measured again.
+    if: github.actor != 'github-actions[bot]'
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      # The suite runs from the checkout: it needs the two stacks, not the
+      # JupyterLab extension. loro-sync 1.1.0 is the first release with the
+      # rooms and the notebook model the Loro backends use; until it is on
+      # PyPI this step fails, and so does the workflow.
+      - name: Install the two stacks
+        run: |
+          set -eux
+          python -m pip install --upgrade pip
+          python -m pip install \
+            "pycrdt>=0.14.13" \
+            "pycrdt-websocket>=0.16.9" \
+            "jupyter_ydoc>=4.2.1" \
+            "loro>=1.10" \
+            "loro-sync>=1.1.0" \
+            websockets \
+            psutil
+
+      - name: Check that both backends can run
+        run: |
+          set -eux
+          python -c "import loro_sync.rooms, loro_sync.kinds.notebook, pycrdt.websocket, jupyter_ydoc"
+
+      # Exits 1 when a cell did not run or gave a wrong result: a comparison
+      # with a side missing is not published.
+      - name: Run the suite
+        run: python -m jupyter_rtc_test suite --output benchmark.json
+
+      - name: Keep the result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark
+          path: benchmark.json
+          if-no-files-found: warn
+
+      - name: Refresh the README
+        run: python -m jupyter_rtc_test readme benchmark.json --if-numbers-changed
+
+      - name: Commit the README
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          if git diff --quiet -- README.md; then
+            echo "The results did not change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "README: benchmark results of ${GITHUB_SHA::7}"
+          # main may have moved while the suite ran.
+          git pull --rebase origin main
+          git push origin HEAD:main

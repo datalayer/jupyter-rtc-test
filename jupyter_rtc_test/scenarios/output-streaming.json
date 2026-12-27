@@ -1,0 +1,49 @@
+{
+  "name": "output-streaming",
+  "title": "Output streaming",
+  "description": "One client appends many small chunks to a cell's stream output, as a kernel printing does; every chunk is delivered before the next one. With a batch, that many chunks are written as one update, the way a server coalesces a burst of output.",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire",
+    "jupyter"
+  ],
+  "params": {
+    "clients": 2,
+    "ops": 300,
+    "chunk": 40,
+    "cells": 3,
+    "cell_size": 40,
+    "batch": 1,
+    "round": 1
+  },
+  "sizes": {
+    "medium": {
+      "ops": 3000,
+      "clients": 4
+    },
+    "large": {
+      "ops": 20000,
+      "clients": 8
+    }
+  },
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "stream",
+      "who": "writer",
+      "cell": 1,
+      "ops": "$ops",
+      "chunk": "$chunk",
+      "round": "$round",
+      "batch": "$batch"
+    }
+  ],
+  "expect": [
+    "exact",
+    "unique-cell-ids"
+  ]
+}

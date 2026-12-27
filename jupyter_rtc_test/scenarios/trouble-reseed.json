@@ -1,0 +1,31 @@
+{
+  "name": "trouble-reseed",
+  "title": "Trouble spot: the server rebuilds the room from the file",
+  "description": "The server drops its document and builds a new one from the file content (an out-of-band file change, or a room that was cleaned up), then the clients reconnect with the replicas they had. The notebook must still be the file's content, once.",
+  "trouble": "content-duplication",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire"
+  ],
+  "params": {
+    "clients": 2,
+    "cells": 8,
+    "cell_size": 40
+  },
+  "sizes": {},
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "reseed"
+    }
+  ],
+  "expect": [
+    "exact",
+    "unique-cell-ids",
+    "cell-count"
+  ]
+}

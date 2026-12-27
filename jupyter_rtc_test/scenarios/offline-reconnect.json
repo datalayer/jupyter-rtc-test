@@ -1,0 +1,56 @@
+{
+  "name": "offline-reconnect",
+  "title": "Reconnect after offline edits",
+  "description": "One client goes offline and keeps typing in its cell while the others type in theirs; it reconnects and both sides catch up.",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire",
+    "jupyter"
+  ],
+  "params": {
+    "clients": 3,
+    "ops": 150,
+    "cells": 6,
+    "cell_size": 100
+  },
+  "sizes": {
+    "medium": {
+      "ops": 1500,
+      "clients": 6,
+      "cells": 30
+    },
+    "large": {
+      "ops": 10000,
+      "clients": 12,
+      "cells": 100
+    }
+  },
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "offline",
+      "who": "last"
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$ops",
+      "cell": "own",
+      "at": "random",
+      "round": 10
+    },
+    {
+      "do": "online",
+      "who": "last"
+    }
+  ],
+  "expect": [
+    "text-length",
+    "unique-cell-ids",
+    "cell-count"
+  ]
+}

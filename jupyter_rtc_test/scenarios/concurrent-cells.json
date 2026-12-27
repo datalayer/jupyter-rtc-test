@@ -1,0 +1,50 @@
+{
+  "name": "concurrent-cells",
+  "title": "Concurrent cell insert, delete and move",
+  "description": "Every client inserts, deletes and moves cells at random positions; clients exchange their edits every few operations.",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire",
+    "jupyter"
+  ],
+  "params": {
+    "clients": 4,
+    "ops": 40,
+    "round": 4,
+    "cells": 20,
+    "cell_size": 40
+  },
+  "sizes": {
+    "medium": {
+      "ops": 300,
+      "clients": 8,
+      "cells": 100
+    },
+    "large": {
+      "ops": 1500,
+      "clients": 16,
+      "cells": 500
+    }
+  },
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "cells",
+      "who": "all",
+      "ops": "$ops",
+      "round": "$round",
+      "mix": {
+        "insert": 4,
+        "delete": 3,
+        "move": 3
+      }
+    }
+  ],
+  "expect": [
+    "unique-cell-ids"
+  ]
+}

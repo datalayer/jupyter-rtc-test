@@ -1,0 +1,55 @@
+{
+  "name": "trouble-offline-move",
+  "title": "Trouble spot: a cell is moved while another client edits it",
+  "description": "One client goes offline and moves cells around while the other types in those cells; then it reconnects. No cell may be duplicated or lost, and what was typed must still be there.",
+  "trouble": "lost-edits-after-reconnect",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire",
+    "jupyter"
+  ],
+  "params": {
+    "clients": 2,
+    "ops": 30,
+    "cells": 6,
+    "cell_size": 40
+  },
+  "sizes": {},
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "offline",
+      "who": "last"
+    },
+    {
+      "do": "type",
+      "who": "writer",
+      "ops": "$ops",
+      "cell": "random",
+      "at": "end",
+      "round": 10
+    },
+    {
+      "do": "cells",
+      "who": "last",
+      "ops": 12,
+      "round": 12,
+      "mix": {
+        "move": 1
+      }
+    },
+    {
+      "do": "online",
+      "who": "last"
+    }
+  ],
+  "expect": [
+    "text-length",
+    "unique-cell-ids",
+    "cell-count"
+  ]
+}

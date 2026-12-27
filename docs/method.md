@@ -1,0 +1,48 @@
+# Method
+
+What is compared, how it is measured, and what the figures do not say.
+
+## What is compared
+
+Two stacks that do the same job: keep the copies of a notebook that several people edit in agreement.
+
+| Level | What runs | Yjs | Loro |
+|---|---|---|---|
+| `crdt` | The CRDT library alone, in one process. | `pycrdt` | `loro` |
+| `notebook` | The notebook model, through its own API, in one process. | `jupyter_ydoc.YNotebook` | loro-sync `NotebookModel` |
+| `wire` | A room server and its clients over websockets on localhost. | `pycrdt.websocket` | `loro_sync.rooms` |
+| `jupyter` | A Jupyter server with its collaboration extension. | `jupyter-collaboration` | not there yet |
+
+The suite measures the first three. The levels answer different questions: `crdt` is what the library costs, `notebook` adds what the notebook model does with it, `wire` adds a real server, sockets and the sync protocol.
+
+Both sides receive **the same operations**: a scenario and a seed fix every edit, position and text, and one small random generator (mulberry32) is implemented the same way in Python and in TypeScript. Both sides are **checked**: at the end of a run every replica must hold the same content, and that content must be the expected one. A figure from a run that ended wrong is not published.
+
+Each side does an operation the way its library or model offers it; where they differ, the difference is part of what is measured:
+
+- Yjs has no move: a cell is deleted and inserted again as a copy, as `YNotebook` and JupyterLab do. Loro moves the list item or the tree node.
+- At the `crdt` level the cells are the library's own types: an array of maps holding a text (Yjs), a movable list of maps holding a text (Loro). At the `notebook` level the cells are what each model defines.
+- Every edit is its own update: one Yjs transaction, one Loro commit. That is what a keystroke is. For streamed output the suite also measures the coalesced case, where many chunks are written in one transaction or commit, because a server can do that.
+
+## How it is measured
+
+- **An operation** is timed by two reads of a monotonic clock (`perf_counter_ns`) around the one call into the library or model. Its arguments are drawn before the clock starts. Nothing is logged during a run. A replica observes its document to collect the update of each edit, as a provider or a room server does: producing that update is part of the operation.
+- **A delivery** is the time from sending a round of edits until every connected replica holds the same operations. In one process that is the time to apply the updates; over websockets it is the round trip through the server.
+- **Bytes** are counted where they travel: updates sent by clients, updates fanned out by the server, the frames of initial syncs and catch-ups.
+- **Document size** is the document as the library persists it (a Yjs update of the whole state, a Loro snapshot); encode and decode are timed on that.
+- **Memory** is the peak resident memory of the process that ran one cell of the matrix, interpreter and libraries included, and the resident memory retained over the run.
+
+Against noise:
+
+- Each cell of the matrix (an entry, a level, a backend) runs in **its own process**: memory and the garbage collector start clean.
+- A cell is **warmed up** once, then **repeated** (5 times in the suite). A collection is forced before each repetition; the collector then runs as usual and its runs are counted.
+- A figure is the **median** of the repetitions, kept with its minimum and maximum. Latencies are themselves the p50, p95 and p99 of the operations of one repetition.
+- A difference is called one only when it is larger than 10% **and** the two spreads do not overlap. Anything else is "within noise", and reports say which side is lower or higher.
+
+## Limits
+
+- **One machine, one run.** The README shows one run on one CI runner, a shared virtual machine. Compare ratios, not absolute times, and expect the small differences to move from run to run.
+- **Python bindings.** The suite measures `pycrdt` and `loro`, both Rust libraries behind Python bindings, as a Jupyter server uses them. A browser runs `yjs` in JavaScript and `loro-crdt` in WebAssembly: `npm run bench:node` measures those at the `crdt` and `notebook` levels, and its figures are not the suite's.
+- **One process at the `wire` level.** The server and the clients share a process and an event loop: times include both sides, and localhost has no latency and no loss.
+- **Small sizes.** A notebook of 1,000 cells and 10,000 output chunks are the largest cases. Larger sizes exist (`--size medium`, `large`) and are not part of the suite.
+- **Not measured:** the browser (rendering, the editor bindings), the kernel, persistence to disk or a database, awareness (cursors, presence), undo, many rooms on one server, network latency, long-lived documents with months of history.
+- **Memory is coarse.** Peak memory is dominated by the interpreter and the imported libraries; only large differences mean something.

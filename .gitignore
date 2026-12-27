@@ -18,6 +18,7 @@ jupyter_rtc_test/_version.py
 
 # Integration tests
 ui-tests/test-results/
+benchmark.json
 ui-tests/playwright-report/
 
 # Created by https://www.gitignore.io/api/python
@@ -125,8 +126,8 @@ dmypy.json
 # OSX files
 .DS_Store
 
-# 
-data-server/
+# Result sets of the benchmark runs
+results/
 
 jupyter_rtc_test/static/main.jupyterRtcTest.js
 

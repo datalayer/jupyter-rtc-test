@@ -1,98 +1,57 @@
 # Tests
 
-Run the following commands to launch the Python or JavaScript tests on a local machine.
+The correctness suites are fast and separate from the benchmark runs: `npm test` never runs a benchmark.
 
 ```bash
-# Run the python tests.
-npm test:py
+# Python: pycrdt, loro, jupyter_ydoc, loro-sync, the room servers.
+npm run test:py
+# TypeScript: yjs, loro-crdt, @jupyter/ydoc, loro-sync's notebook model.
+npm run test:js
 ```
+
+They are layered as the backends are, and each layer runs the same checks on Yjs and on Loro.
+
+## 1. CRDT library
+
+`pycrdt` and `loro` in Python, `yjs` and `loro-crdt` in TypeScript: edits, updates, catch-up from a version, snapshots, concurrent edits.
 
 ```bash
-# Run the javascript tests.
-npm test:js
+npm run test:py:crdt
+npm run test:js:crdt
 ```
 
-**♪ Note** Kill any ghost process before running the tests.
+## 2. Notebook model
+
+`jupyter_ydoc.YNotebook` and loro-sync's `NotebookModel` in Python, `@jupyter/ydoc` and `@datalayer/loro-sync/notebook` in TypeScript: the same checks, the nbformat each model holds, and what happens to a cell two clients move, or that one moves while the other types in it.
 
 ```bash
-npm kill && \
-  npm test:py
+npm run test:py:notebook
+npm run test:js:notebook
 ```
 
-The following subsections narrow down the tests, starting from the lower technical layers to the higher ones.
+## 3. Wire
 
-## 0. Yjs
-
-`Yjs` delivers the JavaScript shared data types for building collaborative software and is developed in https://github.com/yjs/yjs
+A `pycrdt.websocket` room and a `loro_sync.rooms` room, each with clients over websockets on a free localhost port: initial sync, an edit reaching every client, concurrent typing, a late joiner, offline edits exchanged on reconnect, a room rebuilt from its content.
 
 ```bash
-npm test:js:0
-npm test:py:0
+npm run test:py:wire
 ```
 
-**♪ Note** `Yjs` should be replaced by `Ywasm`.
+## 4. Jupyter
 
-## 1. Y Rust - Yrs
-
-`Yrs` delivers the Rust port of Y.js and is developed in https://github.com/y-crdt/y-crdt/tree/main/yrs.
+A Jupyter server with `jupyter-collaboration`, started on a free localhost port, and clients on a notebook file. It starts a server, so it takes a few seconds.
 
 ```bash
-npm test:js:1
-npm test:py:1
+npm run test:py:jupyter
 ```
 
-## 2. Y WebAssembly - Ywasm
+## The harness
 
-`Ywasm` delivers the JavaScript WASM shared data types are generated from `Yrs` and is developed in https://github.com/y-crdt/y-crdt/tree/main/ywasm
+The seeded generator (the same numbers in both runtimes), the scenario format, the verdicts, result sets, comparisons, the suite and the README section, the command line, and every scenario on every in-process backend.
 
 ```bash
-npm test:js:2
-npm test:py:2
+npm run test:py:harness
+npm run test:js:harness
 ```
 
-## 3. Ypy
-
-`Ypy` delivers the Python binding for `Yrs` and is developed in https://github.com/y-crdt/ypy.
-
-```bash
-npm test:js:3
-npm test:py:3
-```
-
-## 4. Ypy Store
-
-The `Store` for `Ypy` is developed in https://github.com/y-crdt/ypy-websocket.
-
-**♪ Note** Ypy Store should not be part of the `ypy_websocket` repository, see [this issue](https://github.com/y-crdt/ypy-websocket/issues/19).
-
-```bash
-npm test:js:4
-npm test:py:4
-```
-
-## 5. Ypy WebSocket
-
-The WebSocket connector for `Ypy` is developed in https://github.com/y-crdt/ypy-websocket.
-
-```bash
-npm test:js:5
-npm test:py:5
-```
-
-## 6. Jupyter YDoc
-
-`Jupyter YDoc` delivers the document structures for Jupyter collaborative editing using `Y.js` and `Ypy` and is developed in https://github.com/jupyter-server/jupyter_ydoc.
-
-```bash
-npm test:js:6
-npm test:py:6
-```
-
-## 7. Jupyter Collaboration
-
-The JupyterLab extension that delivers the RTC functionality to the end-user is developed in https://github.com/jupyterlab/jupyter_collaboration.
-
-```bash
-npm test:js:7
-npm test:py:7
-```
+`jupyter_rtc_test/tests/harness/test_scenarios.py` holds the table of the trouble spots' known verdicts. When a library or a model changes one of them, that test says so: update the table and [the correctness page](./correctness.md) together.

@@ -1,0 +1,45 @@
+{
+  "name": "client-churn",
+  "title": "Client churn",
+  "description": "Clients leave and new ones join, again and again, while one client keeps typing.",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire",
+    "jupyter"
+  ],
+  "params": {
+    "clients": 3,
+    "cycles": 5,
+    "ops": 40,
+    "cells": 5,
+    "cell_size": 100
+  },
+  "sizes": {
+    "medium": {
+      "cycles": 20,
+      "ops": 200,
+      "clients": 6
+    },
+    "large": {
+      "cycles": 100,
+      "ops": 500,
+      "clients": 12
+    }
+  },
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "churn",
+      "cycles": "$cycles",
+      "ops": "$ops"
+    }
+  ],
+  "expect": [
+    "exact",
+    "unique-cell-ids"
+  ]
+}

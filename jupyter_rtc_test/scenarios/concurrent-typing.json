@@ -1,0 +1,46 @@
+{
+  "name": "concurrent-typing",
+  "title": "Concurrent typing in one cell",
+  "description": "Every client types at random positions of the same cell; clients exchange their edits every few keystrokes, so each round is a concurrent edit.",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire",
+    "jupyter"
+  ],
+  "params": {
+    "clients": 4,
+    "ops": 100,
+    "round": 5,
+    "cells": 1,
+    "cell_size": 200
+  },
+  "sizes": {
+    "medium": {
+      "ops": 1000,
+      "clients": 8
+    },
+    "large": {
+      "ops": 5000,
+      "clients": 16
+    }
+  },
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$ops",
+      "cell": 0,
+      "at": "random",
+      "round": "$round"
+    }
+  ],
+  "expect": [
+    "text-length",
+    "unique-cell-ids"
+  ]
+}

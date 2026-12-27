@@ -1,0 +1,48 @@
+{
+  "name": "cell-operations",
+  "title": "Cell insert, delete and move",
+  "description": "One client inserts, deletes and moves cells; the other clients receive each change. Nothing is concurrent: this is the cost of the operations themselves.",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire",
+    "jupyter"
+  ],
+  "params": {
+    "clients": 2,
+    "ops": 300,
+    "cells": 50,
+    "cell_size": 100
+  },
+  "sizes": {
+    "medium": {
+      "ops": 1000,
+      "cells": 200
+    },
+    "large": {
+      "ops": 5000,
+      "cells": 1000
+    }
+  },
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "cells",
+      "who": "writer",
+      "ops": "$ops",
+      "round": 1,
+      "mix": {
+        "insert": 4,
+        "delete": 3,
+        "move": 3
+      }
+    }
+  ],
+  "expect": [
+    "exact",
+    "unique-cell-ids"
+  ]
+}

@@ -20,6 +20,12 @@ module.exports = {
     hot: !IS_PRODUCTION,
 //    static: path.join(__dirname, "dist"),
     proxy: {
+      // The result sets of the server extension, for the dashboard.
+      '/jupyter_rtc_test': {
+        target: JUPYTER_HOST,
+        secure: false,
+        changeOrigin: true,
+      },
       '/api/jupyter': {
         target: JUPYTER_HOST,
         ws: true,

@@ -1,0 +1,95 @@
+{
+  "name": "real-session",
+  "title": "A mixed real session",
+  "description": "What a working session looks like: clients type in their own cells with corrections, restructure the notebook, a kernel streams output, one client drops off and comes back with offline edits, and a colleague joins late.",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire",
+    "jupyter"
+  ],
+  "params": {
+    "clients": 3,
+    "ops": 120,
+    "cells": 12,
+    "cell_size": 120
+  },
+  "sizes": {
+    "medium": {
+      "ops": 1200,
+      "clients": 6,
+      "cells": 60
+    },
+    "large": {
+      "ops": 6000,
+      "clients": 12,
+      "cells": 200
+    }
+  },
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$ops",
+      "cell": "own",
+      "at": "random",
+      "delete": 0.15,
+      "round": 6
+    },
+    {
+      "do": "cells",
+      "who": "all",
+      "ops": 6,
+      "round": 2,
+      "mix": {
+        "insert": 5,
+        "delete": 2,
+        "move": 3
+      }
+    },
+    {
+      "do": "stream",
+      "who": "writer",
+      "cell": 0,
+      "ops": "$ops",
+      "chunk": 60,
+      "round": 4
+    },
+    {
+      "do": "offline",
+      "who": "last"
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": "$ops",
+      "cell": "own",
+      "at": "random",
+      "delete": 0.15,
+      "round": 6
+    },
+    {
+      "do": "online",
+      "who": "last"
+    },
+    {
+      "do": "join",
+      "count": 1
+    },
+    {
+      "do": "type",
+      "who": "all",
+      "ops": 20,
+      "cell": "random",
+      "at": "random",
+      "round": 4
+    }
+  ],
+  "expect": [
+    "unique-cell-ids"
+  ]
+}

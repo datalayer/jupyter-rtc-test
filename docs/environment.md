@@ -46,12 +46,7 @@ pip list | grep rtc_test
 # jupyter_rtc_test ...
 ```
 
-**⚡ Watch out ⚡** The tests will not work with the `pytest-tornasync` or the `pytest-jupyter` plugins install. To avoid issues, run the following commands.
-
-```bash
-pip uninstall -y pytest-tornasync
-pip uninstall -y pytest-jupyter
-```
+The Loro backends need `loro` and [loro-sync](https://github.com/datalayer/loro-sync) (`loro_sync` in Python, `@datalayer/loro-sync` in TypeScript). `jupyter rtc-test list` says which backends are available. The Loro backends at the `notebook` and `wire` levels need loro-sync 1.1.0 or later.
 
 Link the JupyterLab extension for development.
 
@@ -66,7 +61,7 @@ Check the availability of your Jupyter extension.
 
 ```bash
 jupyter labextension list
-# JupyterLab v4.0.0
+# JupyterLab v4.6.0
 # .../share/jupyter/labextensions
 #        jupyterlab_pygments v0.2.2 enabled  X (python, jupyterlab_pygments)
 #        @datalayer/jupyter-rtc_test v0.0.2 enabled  X

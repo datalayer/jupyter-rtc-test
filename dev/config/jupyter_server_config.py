@@ -84,7 +84,7 @@ c.ServerApp.preferred_dir = content_dir
 #################
 
 c.ServerApp.base_url = '/'
-c.ServerApp.default_url = '/jupyter_rtc_test/get_config'
+c.ServerApp.default_url = '/jupyter_rtc_test'
 
 #################
 # Kernel

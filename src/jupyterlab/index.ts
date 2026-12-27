@@ -2,7 +2,6 @@ import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application'
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { MainAreaWidget, ICommandPalette } from '@jupyterlab/apputils';
 import { ILauncher } from '@jupyterlab/launcher';
-import { requestAPI } from './handler';
 import { JupyterRTCTestWidget } from './widget';
 import icon from '@datalayer/icons-react/data1/MobileSignalIconJupyterLab';
 
@@ -71,15 +70,6 @@ const plugin: JupyterFrontEndPlugin<void> = {
           );
         });
     }
-    requestAPI<any>('config')
-      .then(data => {
-        console.log(data);
-      })
-      .catch(reason => {
-        console.error(
-          `The jupyter_rtc_test server extension extension.\n${reason}`
-        );
-      });
   }
 };
 

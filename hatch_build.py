@@ -12,11 +12,11 @@ here = os.path.abspath(os.path.dirname(__file__))
 
 def build_javascript():
     check_call(
-        ['yarn', 'install'],
+        ['npm', 'install'],
         cwd=here,
     )
     check_call(
-        ['yarn', 'build:webpack'],
+        ['npm', 'run', 'build:webpack'],
         cwd=here,
     )
     shutil.copyfile(

@@ -1,5 +1,6 @@
 import { ReactWidget } from '@jupyterlab/apputils';
-import Stresser from '../components/stress/Stresser';
+import Dashboard from '../components/dashboard/Dashboard';
+import { requestAPI } from './handler';
 
 export class JupyterRTCTestWidget extends ReactWidget {
   constructor() {
@@ -8,7 +9,6 @@ export class JupyterRTCTestWidget extends ReactWidget {
   }
 
   render(): JSX.Element {
-    return <Stresser />;
+    return <Dashboard fetchJSON={requestAPI} />;
   }
-
 }

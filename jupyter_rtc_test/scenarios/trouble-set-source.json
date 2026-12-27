@@ -1,0 +1,35 @@
+{
+  "name": "trouble-set-source",
+  "title": "Trouble spot: two clients set the same source",
+  "description": "Every client replaces the source of the same cell with the same text at the same time (what a formatter, a restore or an agent does). The cell must hold that text once.",
+  "trouble": "content-duplication",
+  "levels": [
+    "crdt",
+    "notebook",
+    "wire",
+    "jupyter"
+  ],
+  "params": {
+    "clients": 2,
+    "length": 80,
+    "cells": 2,
+    "cell_size": 40
+  },
+  "sizes": {},
+  "setup": {
+    "cells": "$cells",
+    "cell_size": "$cell_size"
+  },
+  "phases": [
+    {
+      "do": "set-source",
+      "who": "all",
+      "cell": 0,
+      "length": "$length"
+    }
+  ],
+  "expect": [
+    "exact",
+    "unique-cell-ids"
+  ]
+}
