@@ -14,6 +14,10 @@
 | | `ubuntu-latest` | `macos-latest` | `windows-latest` |
 |---|---|---|---|
 | Measured on | CI (GitHub Actions ubuntu26 X64), 2026-12-27, commit `eaede86`, AMD EPYC 7763 64-Core Processor | CI (GitHub Actions macos26 ARM64), 2026-12-27, commit `eaede86`, Apple M1 (Virtual) | CI (GitHub Actions win25-vs2026 X64), 2026-12-27, commit `eaede86`, AMD EPYC 9V45 96-Core Processor |
+| **Stress, many concurrent consumers** (time for all to agree, by number of clients) |  |  |  |
+| Every client types in the same cell | 2: **Loro** 1.5× · 10: **Loro** 1.8× · 50: **Loro** 1.9× · 100: **Loro** 2.3× | 2: **Loro** 1.4× · 10: **Loro** 1.1× · 50: **Loro** 2.4× | 2: **Loro** 1.3× · 10: **Loro** 1.8× · 50: **Loro** 1.9× |
+| Every client edits across the notebook | 2: **Loro** 1.3× · 10: **Loro** 1.6× · 50: **Loro** 1.7× · 100: **Loro** 2× | 2: ≈ · 10: **Loro** 1.6× · 50: **Loro** 2.1× | 2: **Loro** 1.2× · 10: **Loro** 1.5× · 50: **Loro** 1.6× |
+| Largest level that ended correct | Yjs 100, Loro 100 (of 2, 10, 50, 100) | Yjs 50, Loro 50 (of 2, 10, 50) | Yjs 50, Loro 50 (of 2, 10, 50) |
 | **Speed, single consumer** (room server, websockets) |  |  |  |
 | Open a notebook of 100 cells: join time | **Yjs** 1.5× | ≈ | ≈ |
 | Open a notebook of 1,000 cells: load time | **Loro** 1.2× | ≈ | ≈ |
@@ -29,10 +33,6 @@
 | Long streamed output, coalesced: measured time | **Loro** 4.8× | **Loro** 5.2× | **Loro** 5.6× |
 | Catch-up after an offline period: catch-up time | **Yjs** 2.2× | **Yjs** 1.9× | **Yjs** 2.1× |
 | Better in | Loro 8, Yjs 4, ≈ 1 | Loro 6, Yjs 4, ≈ 3 | Loro 6, Yjs 4, ≈ 3 |
-| **Stress, many concurrent consumers** (time for all to agree, by number of clients) |  |  |  |
-| Every client types in the same cell | 2: **Loro** 1.5× · 10: **Loro** 1.8× · 50: **Loro** 1.9× · 100: **Loro** 2.3× | 2: **Loro** 1.4× · 10: **Loro** 1.1× · 50: **Loro** 2.4× | 2: **Loro** 1.3× · 10: **Loro** 1.8× · 50: **Loro** 1.9× |
-| Every client edits across the notebook | 2: **Loro** 1.3× · 10: **Loro** 1.6× · 50: **Loro** 1.7× · 100: **Loro** 2× | 2: ≈ · 10: **Loro** 1.6× · 50: **Loro** 2.1× | 2: **Loro** 1.2× · 10: **Loro** 1.5× · 50: **Loro** 1.6× |
-| Largest level that ended correct | Yjs 100, Loro 100 (of 2, 10, 50, 100) | Yjs 50, Loro 50 (of 2, 10, 50) | Yjs 50, Loro 50 (of 2, 10, 50) |
 | Detailed reports | [speed](reports/ubuntu-latest/speed.md) · [stress](reports/ubuntu-latest/stress.md) | [speed](reports/macos-latest/speed.md) · [stress](reports/macos-latest/stress.md) | [speed](reports/windows-latest/speed.md) · [stress](reports/windows-latest/stress.md) |
 
 Every figure, with medians and p95, is in the detailed reports; [the summary](reports/SUMMARY.md) has the three levels of the speed suite and the stress limits. A column named `local` was measured on a developer machine, not in CI.
@@ -86,7 +86,7 @@ Each job also shows its two reports in the run's summary page and keeps them, wi
 ## Run it yourself
 
 ```bash
-pip install pycrdt pycrdt-websocket jupyter_ydoc loro "loro-sync>=2.1.0" websockets psutil
+pip install pycrdt pycrdt-websocket jupyter_ydoc loro "loro-sync>=2.1.0" "nbmodel>=2.1.0" websockets psutil
 
 # Everything works? Small sizes, under a minute.
 python -m jupyter_rtc_test bench --quick
