@@ -457,7 +457,9 @@ def _ahead(sides: List[str]) -> str:
 
 def _top_level_side(entry: Dict[str, Any], metric: str, threshold: float) -> str:
     """The side ahead at the largest level a stress scenario ran: the one
-    with the better figure, or the only one that ended correct there."""
+    with the better figure. `loro-only` or `yjs-only` when one side alone
+    ended correct there: that is not a comparison of speed, and is not
+    counted as one."""
     cells = _cells(entry, "stress")
     for group in reversed(_groups(entry, "stress")):
         yjs, loro = cells.get((group, "yjs")), cells.get((group, "loro"))
@@ -466,7 +468,7 @@ def _top_level_side(entry: Dict[str, Any], metric: str, threshold: float) -> str
             return side
         ran = [name for name, cell in (("yjs", yjs), ("loro", loro)) if cell and cell["status"] == "ok"]
         if len(ran) == 1:
-            return ran[0]
+            return f"{ran[0]}-only"
     return "missing"
 
 
@@ -493,12 +495,9 @@ def _reliability(documents: List[Dict[str, Any]]) -> Optional[str]:
     said = []
     for backend in SHOWN:
         correct, wrong = counts[backend]
-        text = f"{BACKEND_TITLES[backend]} ended every level of {correct} of {total} stress scenarios on the right notebook"
-        if wrong:
-            text += (
-                f"; in {wrong} its replicas agree on a notebook that is not the one the operations define "
-                "(the row on values converged to says what is wrong in it)"
-            )
+        ended = f"ended every level of {correct} of {total} stress scenarios on the right notebook"
+        failed = f"failed {wrong} stress scenario{'s' if wrong > 1 else ''} to converge and " if wrong else ""
+        text = f"{BACKEND_TITLES[backend]} {failed}{ended}"
         said.append(text)
     return (
         "**Reliability first.** A slow notebook is an annoyance; a wrong one is lost work. "
@@ -511,9 +510,20 @@ def _overall(speed_sides: List[str], stress_sides: List[str], platforms: int) ->
     the table: every operation on every platform counts once."""
     parts = []
     # Stress first, as in the table.
-    measured = [side for side in stress_sides if side != "missing"]
+    measured = [side for side in stress_sides if side in ("loro", "yjs", "even")]
+    alone = [
+        f"{count} more {'is' if count == 1 else 'are'} not compared: only {BACKEND_TITLES[backend]} ended "
+        f"{'it' if count == 1 else 'them'} on the right notebook, {BACKEND_TITLES[other]} diverged"
+        for backend, other in (("loro", "yjs"), ("yjs", "loro"))
+        if (count := stress_sides.count(f"{backend}-only"))
+    ]
     if measured:
-        parts.append(f"with many concurrent consumers, at the largest level reached, {_ahead(measured)}")
+        parts.append(
+            f"with many concurrent consumers, at the largest level reached, {_ahead(measured)}"
+            + "".join(f" ({one})" for one in alone)
+        )
+    elif alone:
+        parts.append("with many concurrent consumers, " + "; ".join(alone))
     measured = [side for side in speed_sides if side != "missing"]
     if measured:
         parts.append(f"with a single consumer {_ahead(measured)}")

@@ -260,3 +260,32 @@ def test_the_commands_write_the_reports_the_summary_and_the_readme(tmp_path, cap
     assert cli.main(["readme", str(directory), "--readme", str(readme)]) == 0
     assert "(reports/ubuntu-latest/speed.md)" in readme.read_text(encoding="utf-8")
     assert "updated" in capsys.readouterr().out
+
+
+def test_a_side_that_did_not_converge_is_said_to_have_failed(monkeypatch):
+    from jupyter_rtc_test.bench import report
+
+    monkeypatch.setattr(report, "group_of", lambda cell, suite: cell["clients"])
+
+    def entry(yjs_status):
+        return {"cells": [
+            {"backend": "loro", "status": "ok", "clients": 2},
+            {"backend": "yjs", "status": yjs_status, "clients": 2},
+        ]}
+
+    said = report._reliability([{"commit": "abc1234", "entries": [entry("ok"), entry("wrong-value"), entry("wrong-value")]}])
+    assert said.endswith(
+        "on this platform: Loro ended every level of 3 of 3 stress scenarios on the right notebook. "
+        "Yjs failed 2 stress scenarios to converge and ended every level of 1 of 3 stress scenarios on the right notebook."
+    )
+
+
+def test_a_scenario_only_one_side_ended_is_not_counted_as_a_comparison():
+    from jupyter_rtc_test.bench import report
+
+    said = report._overall([], ["loro", "yjs", "yjs", "even", "loro-only", "loro-only"], 3)
+    assert said == (
+        "> **Overall, over 3 platforms:** with many concurrent consumers, at the largest level reached, "
+        "**Yjs** is the faster one (ahead in 2 of 4 comparisons, Loro in 1, 1 too close to call) "
+        "(2 more are not compared: only Loro ended them on the right notebook, Yjs diverged)."
+    )
