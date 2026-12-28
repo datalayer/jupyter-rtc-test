@@ -1,6 +1,6 @@
 # Loro's Python binding: importing concurrent edits slows down with the history
 
-Tracked upstream: see the issue linked from the [README](../README.md#known-regression-in-loros-python-binding).
+Tracked upstream: [loro-dev/loro-py#40](https://github.com/loro-dev/loro-py/issues/40).
 
 ## What we see
 
