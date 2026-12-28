@@ -13,6 +13,38 @@
 
 **Reliability first.** A slow notebook is an annoyance; a wrong one is lost work. In the run of commit `262a0ea`, on the 3 platforms: Loro ended every level of 33 of 33 stress scenarios on the right notebook. Yjs failed 6 stress scenarios to converge and ended every level of 27 of 33 stress scenarios on the right notebook.
 
+```text
+How many times faster, measure by measure, on ubuntu-latest. Bars start at 1×, where both take the same time.
+
+     Yjs faster │ Loro faster
+                │                                       One consumer, over a room server
+         1.6× ██│                                         Open a notebook of 100 cells
+                ≈                                         Open a notebook of 1,000 cells
+                │██████ 2.4×                              Typing, one keystroke per update
+                │████ 2.1×                                Typing, coalesced
+          1.1× █│                                         Bulk paste
+          1.2× █│                                         Insert cells
+                │█ 1.1×                                   Delete cells
+                │███████████████████████████████ 8.8×     Move cells
+                │██████ 2.6×                              Streamed output, one update per chunk
+                │██████████████ 4.5×                      Streamed output, coalesced
+                │██████████████████████████ 7.6×          Long streamed output, one update per chunk
+                │████████████████ 5.1×                    Long streamed output, coalesced
+      2.3× █████│                                         Catch-up after an offline period
+                │                                       Many consumers, time for all to agree, at the largest level reached
+                ≈                                         Every client types in the same cell, 100 clients
+          1.1× █│                                         Every client edits across the notebook, 100 clients
+          1.3× █│                                         Every client inserts cells, 100 clients
+          1.2× █│                                         Every client deletes cells, 100 clients
+                │ only Loro ended right                   Every client moves cells, 100 clients
+       2.1× ████│                                         Cells are inserted and deleted while others type in them, 100 clients
+                │ only Loro ended right                   Cells are moved while others edit them, 100 clients
+         1.4× ██│                                         Clients go offline, edit and come back together, 50 clients
+ 3.5× ██████████│                                         A few clients paste while the others type, one reads late, 100 clients
+                ≈                                         Outputs, metadata and execution counts change while the source is typed, 50 clients
+                ≈                                         A long session: 150 rounds on one notebook, 10 clients
+```
+
 | | `ubuntu-latest` | `macos-latest` | `windows-latest` |
 |---|---|---|---|
 | Measured on | CI (GitHub Actions ubuntu26 X64), 2026-12-28, commit `262a0ea`, INTEL(R) XEON(R) PLATINUM 8573C | CI (GitHub Actions macos26 ARM64), 2026-12-28, commit `262a0ea`, Apple M1 (Virtual) | CI (GitHub Actions win25-vs2026 X64), 2026-12-28, commit `262a0ea`, AMD EPYC 9V74 80-Core Processor |

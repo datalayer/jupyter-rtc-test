@@ -455,21 +455,76 @@ def _ahead(sides: List[str]) -> str:
     return f"**{'Loro' if loro > yjs else 'Yjs'}** is the faster one ({counts})"
 
 
-def _top_level_side(entry: Dict[str, Any], metric: str, threshold: float) -> str:
-    """The side ahead at the largest level a stress scenario ran: the one
-    with the better figure. `loro-only` or `yjs-only` when one side alone
+def _top_level(entry: Dict[str, Any], metric: str, threshold: float) -> Tuple[Any, str, Optional[float]]:
+    """The largest level a stress scenario ran, the side ahead there and by
+    which factor. The side is `loro-only` or `yjs-only` when one side alone
     ended correct there: that is not a comparison of speed, and is not
     counted as one."""
     cells = _cells(entry, "stress")
     for group in reversed(_groups(entry, "stress")):
         yjs, loro = cells.get((group, "yjs")), cells.get((group, "loro"))
-        side = verdict(yjs, loro, metric, threshold)[0]
+        side, factor = verdict(yjs, loro, metric, threshold)
         if side != "missing":
-            return side
+            return group, side, factor
         ran = [name for name, cell in (("yjs", yjs), ("loro", loro)) if cell and cell["status"] == "ok"]
         if len(ran) == 1:
-            return f"{ran[0]}-only"
-    return "missing"
+            return group, f"{ran[0]}-only", None
+    return None, "missing", None
+
+
+def _top_level_side(entry: Dict[str, Any], metric: str, threshold: float) -> str:
+    """The side ahead at the largest level a stress scenario ran."""
+    return _top_level(entry, metric, threshold)[1]
+
+
+# One row of the plot: its label, the side ahead, and by which factor.
+PlotRow = Tuple[str, str, Optional[float]]
+PLOT_LORO_WIDTH = 32
+PLOT_CELLS_PER_UNIT = 4.0
+
+
+def render_plot(platform: str, groups: List[Tuple[str, List[PlotRow]]]) -> List[str]:
+    """The verdicts of one platform as a plot in text, in a code block: a bar
+    per measure, from the 1× line where both take the same time, to the left
+    when Yjs is faster and to the right when Loro is. Both sides share one
+    scale. A measure only one side ended on the right notebook has no bar:
+    there is no time to compare."""
+    rows = [row for _, group in groups for row in group if row[1] != "missing"]
+    if not rows:
+        return []
+    excess = {side: max([(factor or 1.0) - 1.0 for _, s, factor in rows if s == side] or [0.0]) for side in ("loro", "yjs")}
+    scale = min(PLOT_CELLS_PER_UNIT, PLOT_LORO_WIDTH / max(excess.values())) if max(excess.values()) else PLOT_CELLS_PER_UNIT
+
+    def bar(factor: Optional[float]) -> str:
+        return "█" * max(1, round(((factor or 1.0) - 1.0) * scale))
+
+    # The left side holds the longest Yjs bar and its figure; never less than its heading.
+    left = max(len(bar(1.0 + excess["yjs"])) + 6, len("Yjs faster "))
+    right = max(len(bar(1.0 + excess["loro"])) + 6, len(" Loro faster")) + 2
+    lines = [
+        "```text",
+        f"How many times faster, measure by measure, on {platform}. Bars start at 1×, where both take the same time.",
+        "",
+        "Yjs faster ".rjust(left) + "│" + " Loro faster",
+    ]
+    for title, group in groups:
+        shown = [row for row in group if row[1] != "missing"]
+        if not shown:
+            continue
+        lines.append(" " * left + "│" + " " * right + title)
+        for label, side, factor in shown:
+            if side == "yjs":
+                drawn = f"{_factor(factor or 1.0)} {bar(factor)}".rjust(left) + "│" + " " * right
+            elif side == "loro":
+                drawn = " " * left + "│" + f"{bar(factor)} {_factor(factor or 1.0)}".ljust(right)
+            elif side == "even":
+                drawn = " " * left + "≈" + " " * right
+            else:
+                only = BACKEND_TITLES[side.split("-")[0]]
+                drawn = " " * left + "│" + f" only {only} ended right".ljust(right)
+            lines.append(f"{drawn}  {label}")
+    lines.append("```")
+    return lines
 
 
 def _reliability(documents: List[Dict[str, Any]]) -> Optional[str]:
@@ -698,12 +753,16 @@ def render_readme_block(reports: Reports, threshold: float = DEFAULT_THRESHOLD, 
     )
     speed_sides: List[str] = []
     stress_sides: List[str] = []
+    # The plot shows the first platform: one picture, the table has the others.
+    plotted = platforms[0] if platforms else None
+    plot: List[Tuple[str, List[PlotRow]]] = []
     # The speed rows first: one consumer is the cost of each operation.
     speed = _first(reports, "speed")
     if speed is not None:
         level = GLANCE_LEVEL if GLANCE_LEVEL in speed["levels"] else speed["levels"][-1]
         row(f"**Speed, single consumer** ({LEVEL_TITLES[level].lower()})", [""] * len(platforms))
         sides: Dict[str, List[str]] = {platform: [] for platform in platforms}
+        plot.append(("One consumer, over a room server", []))
         for entry in _entries(reports, "speed"):
             metric = entry["headline"][0]
             values = []
@@ -712,17 +771,26 @@ def render_readme_block(reports: Reports, threshold: float = DEFAULT_THRESHOLD, 
                 sides[platform].append(side)
                 values.append(text)
             row(f"{_escape(entry['title'])}: {METRICS[metric].label.lower()}", values)
+            plotted_entry = _entry(reports[plotted].get("speed"), entry["id"])
+            if plotted_entry is not None:
+                cells = _cells(plotted_entry, "speed")
+                side, factor = verdict(cells.get((level, "yjs")), cells.get((level, "loro")), metric, threshold)
+                plot[-1][1].append((entry["title"], side, factor))
         row("Better in", [_tally(sides[platform]) for platform in platforms])
         speed_sides = [side for platform in platforms for side in sides[platform]]
     # Then the stress rows: many concurrent consumers.
     stress = _first(reports, "stress")
     if stress is not None:
         row("**Stress, many concurrent consumers** (time for all to agree, by number of clients)", [""] * len(platforms))
+        plot.append(("Many consumers, time for all to agree, at the largest level reached", []))
         for entry in _entries(reports, "stress"):
             for platform in platforms:
                 measured = _entry(reports[platform].get("stress"), entry["id"])
                 if measured is not None:
-                    stress_sides.append(_top_level_side(measured, entry["headline"][0], threshold))
+                    group, side, factor = _top_level(measured, entry["headline"][0], threshold)
+                    stress_sides.append(side)
+                    if platform == plotted:
+                        plot[-1][1].append((f"{entry['title']}, {group} clients", side, factor))
             row(
                 _escape(entry["title"]),
                 [
@@ -748,6 +816,10 @@ def render_readme_block(reports: Reports, threshold: float = DEFAULT_THRESHOLD, 
         "the three levels of the speed suite and the stress limits. "
         "A column named `local` was measured on a developer machine, not in CI.",
     ]
+    drawn = render_plot(plotted, plot) if plotted else []
+    if drawn:
+        # Before the table: the picture, then the figures.
+        lines[2:2] = drawn + [""]
     stress_documents = [document for document in (reports[platform].get("stress") for platform in platforms) if document]
     overall = _overall(speed_sides, stress_sides, len(platforms))
     if overall:

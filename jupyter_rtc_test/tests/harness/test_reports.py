@@ -10,6 +10,7 @@ import pytest
 from jupyter_rtc_test.bench import cli, results
 from jupyter_rtc_test.bench.report import (
     load_reports,
+    render_plot,
     render_readme_block,
     render_report,
     render_summary,
@@ -241,7 +242,15 @@ def test_the_readme_block_is_the_summary_at_a_glance(tmp_path):
     assert block.index("| **Speed, single consumer**") < block.index("| **Stress, many concurrent consumers**")
     assert block.index("| Better in |") < block.index("| **Stress, many concurrent consumers**")
     # One row per operation: it stays readable at a glance.
-    assert len(block.splitlines()) < 45
+    assert len([line for line in block.splitlines() if line.startswith("|")]) < 45
+    # The plot of the first platform sits before the table: a bar per measure, from the 1× line.
+    lines = block.splitlines()
+    start, end = lines.index("```text"), lines.index("```")
+    assert end < lines.index("| | `ubuntu-latest` | `macos-latest` |")
+    assert lines[start + 1].startswith("How many times faster, measure by measure, on ubuntu-latest.")
+    assert lines[start + 3] == "Yjs faster │ Loro faster"
+    assert "           │████ 2×         Typing, one keystroke per update" in lines
+    assert "           │████ 2×         Every client types in the same cell, 50 clients" in lines
 
     readme = tmp_path / "README.md"
     readme.write_text(f"# Title\n\n{BEGIN_MARKER}\nold\n{END_MARKER}\n\nafter\n", encoding="utf-8")
@@ -249,6 +258,25 @@ def test_the_readme_block_is_the_summary_at_a_glance(tmp_path):
     text = readme.read_text(encoding="utf-8")
     assert text.startswith("# Title\n") and text.endswith("\nafter\n") and "old" not in text
     assert not rewrite_readme(readme, block)
+
+
+def test_the_plot_draws_each_side_from_the_same_line_on_one_scale():
+    lines = render_plot(
+        "here",
+        [
+            ("One", [("Open", "yjs", 1.5), ("Move", "loro", 9.0), ("Type", "even", None), ("Gone", "missing", None)]),
+            ("Many", [("Moves, 100 clients", "loro-only", None)]),
+        ],
+    )
+    assert lines[0] == "```text" and lines[-1] == "```"
+    assert lines[3] == "Yjs faster │ Loro faster"
+    # Both sides share one scale: 4 cells per unit of factor, from 1×.
+    assert lines[5] == "    1.5× ██│" + " " * 40 + "  Open"
+    assert lines[6] == " " * 11 + "│" + "█" * 32 + " 9×" + " " * 5 + "  Move"
+    assert lines[7].startswith(" " * 11 + "≈") and lines[7].endswith("  Type")
+    assert lines[9].startswith(" " * 11 + "│ only Loro ended right") and lines[9].endswith("  Moves, 100 clients")
+    assert not any("Gone" in line for line in lines)
+    assert render_plot("here", [("One", [("Gone", "missing", None)])]) == []
 
 
 def test_the_commands_write_the_reports_the_summary_and_the_readme(tmp_path, capsys):
