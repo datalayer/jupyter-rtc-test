@@ -6,12 +6,12 @@ The same scenarios on both stacks, on each platform: which side is better per op
 
 | Platform | Suite | Ran on | Date, commit | Machine | Python | Mode | Duration | Report |
 |---|---|---|---|---|---|---|---|---|
-| `ubuntu-latest` | speed | CI (GitHub Actions ubuntu26 X64) | 2026-12-28, commit `c66762b` | AMD EPYC 9V45 96-Core Processor, 4 CPUs, Linux-7.0.0-1024-azure-x86_64-with-glibc2.43 | 3.13.18 | full | 3 min 4 s | [speed](./ubuntu-latest/speed.md) |
-| `ubuntu-latest` | stress | CI (GitHub Actions ubuntu26 X64) | 2026-12-28, commit `c66762b` | AMD EPYC 9V45 96-Core Processor, 4 CPUs, Linux-7.0.0-1024-azure-x86_64-with-glibc2.43 | 3.13.18 | full | 7 min 11 s | [stress](./ubuntu-latest/stress.md) |
-| `macos-latest` | speed | CI (GitHub Actions macos26 ARM64) | 2026-12-28, commit `c66762b` | Apple M1 (Virtual), 3 CPUs, macOS-26.7.3-arm64-arm-64bit-Mach-O | 3.13.17 | full | 7 min 14 s | [speed](./macos-latest/speed.md) |
-| `macos-latest` | stress | CI (GitHub Actions macos26 ARM64) | 2026-12-28, commit `c66762b` | Apple M1 (Virtual), 3 CPUs, macOS-26.7.3-arm64-arm-64bit-Mach-O | 3.13.17 | full | 3 min 42 s | [stress](./macos-latest/stress.md) |
-| `windows-latest` | speed | CI (GitHub Actions win25-vs2026 X64) | 2026-12-28, commit `c66762b` | AMD EPYC 7763 64-Core Processor, 4 CPUs, Windows-2025Server-10.0.26100-SP0 | 3.13.17 | full | 6 min 15 s | [speed](./windows-latest/speed.md) |
-| `windows-latest` | stress | CI (GitHub Actions win25-vs2026 X64) | 2026-12-28, commit `c66762b` | AMD EPYC 7763 64-Core Processor, 4 CPUs, Windows-2025Server-10.0.26100-SP0 | 3.13.17 | full | 4 min 24 s | [stress](./windows-latest/stress.md) |
+| `ubuntu-latest` | speed | CI (GitHub Actions ubuntu26 X64) | 2026-12-28, commit `f0e6d40` | Intel(R) Xeon(R) 6975P-C, 4 CPUs, Linux-7.0.0-1021-aws-x86_64-with-glibc2.43 | 3.13.18 | full | 4 min 1 s | [speed](./ubuntu-latest/speed.md) |
+| `ubuntu-latest` | stress | CI (GitHub Actions ubuntu26 X64) | 2026-12-28, commit `f0e6d40` | Intel(R) Xeon(R) 6975P-C, 4 CPUs, Linux-7.0.0-1021-aws-x86_64-with-glibc2.43 | 3.13.18 | full | 4 min 43 s | [stress](./ubuntu-latest/stress.md) |
+| `macos-latest` | speed | CI (GitHub Actions macos26 ARM64) | 2026-12-28, commit `f0e6d40` | Apple M1 (Virtual), 3 CPUs, macOS-26.7.3-arm64-arm-64bit-Mach-O | 3.13.17 | full | 6 min 53 s | [speed](./macos-latest/speed.md) |
+| `macos-latest` | stress | CI (GitHub Actions macos26 ARM64) | 2026-12-28, commit `f0e6d40` | Apple M1 (Virtual), 3 CPUs, macOS-26.7.3-arm64-arm-64bit-Mach-O | 3.13.17 | full | 2 min 30 s | [stress](./macos-latest/stress.md) |
+| `windows-latest` | speed | CI (GitHub Actions win25-vs2026 X64) | 2026-12-28, commit `f0e6d40` | INTEL(R) XEON(R) PLATINUM 8573C, 4 CPUs, Windows-2025Server-10.0.26100-SP0 | 3.13.17 | full | 5 min 52 s | [speed](./windows-latest/speed.md) |
+| `windows-latest` | stress | CI (GitHub Actions win25-vs2026 X64) | 2026-12-28, commit `f0e6d40` | INTEL(R) XEON(R) PLATINUM 8573C, 4 CPUs, Windows-2025Server-10.0.26100-SP0 | 3.13.17 | full | 3 min 2 s | [stress](./windows-latest/stress.md) |
 
 A cell names the side with the better figure and by how much: the ratio of the two medians (**Loro** 2× on a time means Loro took half the time; on a size, half the bytes). `≈` means the difference is under 10% or within the spread of the repetitions: that run cannot tell them apart. `–` means not measured there.
 
@@ -23,82 +23,82 @@ One client edits; a second, passive client receives, so that the delivery of eac
 
 | Operation | Metric | `ubuntu-latest` | `macos-latest` | `windows-latest` |
 |---|---|---|---|---|
-| Open a notebook of 100 cells | Join time | **Yjs** 2.7× | **Yjs** 1.9× | **Yjs** 4× |
-| Open a notebook of 100 cells | Encode time | **Yjs** 13× | **Yjs** 7.4× | **Yjs** 16× |
+| Open a notebook of 100 cells | Join time | **Yjs** 4.2× | **Yjs** 3.6× | **Yjs** 4.4× |
+| Open a notebook of 100 cells | Encode time | **Yjs** 12× | **Yjs** 11× | **Yjs** 16× |
 | Open a notebook of 100 cells | Document size | **Yjs** 2.1× | **Yjs** 2.1× | **Yjs** 2.1× |
-| Open a notebook of 1,000 cells | Load time | ≈ | ≈ | **Yjs** 1.1× |
-| Open a notebook of 1,000 cells | Join time | **Yjs** 3.4× | **Yjs** 3× | **Yjs** 4.6× |
-| Typing, one keystroke per update | Operation p50 | **Loro** 3.9× | **Loro** 3.1× | **Yjs** 1.2× |
-| Typing, one keystroke per update | Delivery p50 | **Yjs** 1.2× | **Yjs** 1.3× | **Yjs** 2× |
+| Open a notebook of 1,000 cells | Load time | **Yjs** 1.3× | **Yjs** 1.2× | **Yjs** 1.5× |
+| Open a notebook of 1,000 cells | Join time | **Yjs** 4.6× | **Yjs** 4.2× | **Yjs** 4.4× |
+| Typing, one keystroke per update | Operation p50 | **Loro** 1.5× | **Loro** 1.2× | **Loro** 1.1× |
+| Typing, one keystroke per update | Delivery p50 | **Yjs** 1.2× | **Yjs** 1.3× | **Yjs** 1.4× |
 | Typing, one keystroke per update | Update bytes per edit | **Yjs** 7× | **Yjs** 7× | **Yjs** 7× |
-| Typing, coalesced | Measured time | **Loro** 3.5× | **Loro** 3.1× | **Loro** 1.8× |
+| Typing, coalesced | Measured time | **Loro** 2.5× | **Loro** 2.2× | **Loro** 2.2× |
 | Typing, coalesced | Update bytes | **Yjs** 3.3× | **Yjs** 3.3× | **Yjs** 3.3× |
-| Bulk paste | Operation p50 | ≈ | **Yjs** 1.7× | **Yjs** 1.6× |
-| Insert cells | Operation p50 | ≈ | **Yjs** 1.3× | **Yjs** 1.9× |
-| Delete cells | Operation p50 | **Loro** 2× | **Loro** 1.4× | **Yjs** 2.3× |
-| Move cells | Operation p50 | **Loro** 12× | **Loro** 7.5× | **Loro** 2.4× |
-| Streamed output, one update per chunk | Measured time | **Loro** 7.2× | **Loro** 13× | **Loro** 2.1× |
+| Bulk paste | Operation p50 | **Yjs** 1.9× | **Yjs** 2.2× | **Yjs** 2.1× |
+| Insert cells | Operation p50 | **Yjs** 1.2× | **Yjs** 1.6× | **Yjs** 1.4× |
+| Delete cells | Operation p50 | **Yjs** 1.3× | **Yjs** 1.7× | **Yjs** 1.6× |
+| Move cells | Operation p50 | **Loro** 4.6× | **Loro** 3.1× | **Loro** 3.5× |
+| Streamed output, one update per chunk | Measured time | **Loro** 2.9× | **Loro** 3.5× | **Loro** 2.4× |
 | Streamed output, one update per chunk | Update bytes | **Yjs** 2.4× | **Yjs** 2.4× | **Yjs** 2.4× |
-| Streamed output, coalesced | Measured time | **Loro** 6.2× | **Loro** 8.7× | **Loro** 8.3× |
-| Long streamed output, one update per chunk | Measured time | **Loro** 53× | **Loro** 66× | **Loro** 13× |
-| Long streamed output, coalesced | Measured time | **Loro** 8.3× | **Loro** 12× | **Loro** 9.3× |
-| Catch-up after an offline period | Catch-up time | **Yjs** 3.7× | **Yjs** 3.8× | **Yjs** 5.5× |
+| Streamed output, coalesced | Measured time | **Loro** 5.2× | **Loro** 5.6× | **Loro** 6.5× |
+| Long streamed output, one update per chunk | Measured time | **Loro** 4.8× | **Loro** 6.1× | **Loro** 4.5× |
+| Long streamed output, coalesced | Measured time | **Loro** 5.1× | **Loro** 5.8× | **Loro** 6× |
+| Catch-up after an offline period | Catch-up time | **Yjs** 6.5× | **Yjs** 6.7× | **Yjs** 6.3× |
 | Catch-up after an offline period | Catch-up bytes | **Loro** 2.1× | **Loro** 2.1× | **Loro** 2.1× |
-| **Better in** | | Loro 9, Yjs 9, ≈ 3 | Loro 9, Yjs 11, ≈ 1 | Loro 7, Yjs 14, ≈ 0 |
+| **Better in** | | Loro 8, Yjs 13, ≈ 0 | Loro 8, Yjs 13, ≈ 0 | Loro 8, Yjs 13, ≈ 0 |
 
 ### Notebook model (`notebook`)
 
 | Operation | Metric | `ubuntu-latest` | `macos-latest` | `windows-latest` |
 |---|---|---|---|---|
-| Open a notebook of 100 cells | Join time | **Yjs** 2.2× | **Yjs** 1.7× | **Yjs** 3.2× |
-| Open a notebook of 100 cells | Encode time | **Yjs** 14× | **Yjs** 8.4× | **Yjs** 13× |
+| Open a notebook of 100 cells | Join time | **Yjs** 3× | **Yjs** 2.8× | **Yjs** 2.8× |
+| Open a notebook of 100 cells | Encode time | **Yjs** 15× | **Yjs** 11× | **Yjs** 17× |
 | Open a notebook of 100 cells | Document size | **Yjs** 1.9× | **Yjs** 1.9× | **Yjs** 1.9× |
-| Open a notebook of 1,000 cells | Load time | **Yjs** 1.1× | ≈ | **Loro** 1.3× |
-| Open a notebook of 1,000 cells | Join time | **Yjs** 2.4× | **Yjs** 2.9× | **Yjs** 3× |
-| Typing, one keystroke per update | Operation p50 | **Loro** 3.2× | **Loro** 2.6× | **Yjs** 1.3× |
-| Typing, one keystroke per update | Delivery p50 | ≈ | ≈ | **Yjs** 1.9× |
+| Open a notebook of 1,000 cells | Load time | ≈ | ≈ | **Yjs** 1.1× |
+| Open a notebook of 1,000 cells | Join time | **Yjs** 3× | **Yjs** 3.4× | **Yjs** 3.2× |
+| Typing, one keystroke per update | Operation p50 | **Loro** 1.4× | **Loro** 1.2× | ≈ |
+| Typing, one keystroke per update | Delivery p50 | ≈ | **Yjs** 1.2× | **Yjs** 1.3× |
 | Typing, one keystroke per update | Update bytes per edit | **Yjs** 7× | **Yjs** 7× | **Yjs** 7× |
-| Typing, coalesced | Measured time | **Loro** 2.9× | **Loro** 2.3× | **Loro** 1.7× |
+| Typing, coalesced | Measured time | **Loro** 1.9× | **Loro** 2× | **Loro** 1.8× |
 | Typing, coalesced | Update bytes | **Yjs** 3.3× | **Yjs** 3.3× | **Yjs** 3.3× |
-| Bulk paste | Operation p50 | ≈ | ≈ | **Yjs** 1.7× |
-| Insert cells | Operation p50 | ≈ | **Yjs** 1.3× | **Yjs** 1.4× |
-| Delete cells | Operation p50 | **Loro** 1.2× | ≈ | **Yjs** 2.3× |
-| Move cells | Operation p50 | **Loro** 14× | **Loro** 7.8× | **Loro** 4.6× |
-| Streamed output, one update per chunk | Measured time | **Loro** 6.6× | **Loro** 11× | **Loro** 1.9× |
+| Bulk paste | Operation p50 | **Yjs** 1.9× | **Yjs** 2.1× | **Yjs** 2.1× |
+| Insert cells | Operation p50 | ≈ | **Yjs** 1.3× | **Yjs** 1.1× |
+| Delete cells | Operation p50 | **Yjs** 1.5× | **Yjs** 1.5× | **Yjs** 1.6× |
+| Move cells | Operation p50 | **Loro** 7.4× | **Loro** 5.3× | **Loro** 5.5× |
+| Streamed output, one update per chunk | Measured time | **Loro** 2.9× | **Loro** 3.5× | **Loro** 2.4× |
 | Streamed output, one update per chunk | Update bytes | **Yjs** 2.4× | **Yjs** 2.4× | **Yjs** 2.4× |
-| Streamed output, coalesced | Measured time | **Loro** 4.3× | **Loro** 5.6× | **Loro** 5.4× |
-| Long streamed output, one update per chunk | Measured time | **Loro** 46× | **Loro** 55× | **Loro** 12× |
-| Long streamed output, coalesced | Measured time | **Loro** 5.2× | **Loro** 6.2× | **Loro** 5.5× |
-| Catch-up after an offline period | Catch-up time | **Yjs** 3.6× | **Yjs** 4.4× | **Yjs** 4× |
+| Streamed output, coalesced | Measured time | **Loro** 3.4× | **Loro** 4.3× | **Loro** 4.3× |
+| Long streamed output, one update per chunk | Measured time | **Loro** 4.8× | **Loro** 5.8× | **Loro** 4.6× |
+| Long streamed output, coalesced | Measured time | **Loro** 3.5× | **Loro** 4.8× | **Loro** 3.9× |
+| Catch-up after an offline period | Catch-up time | **Yjs** 6.3× | **Yjs** 6.7× | **Yjs** 6.2× |
 | Catch-up after an offline period | Catch-up bytes | **Loro** 2.1× | **Loro** 2.1× | **Loro** 2.1× |
-| **Better in** | | Loro 9, Yjs 9, ≈ 3 | Loro 8, Yjs 9, ≈ 4 | Loro 8, Yjs 13, ≈ 0 |
+| **Better in** | | Loro 8, Yjs 10, ≈ 3 | Loro 8, Yjs 12, ≈ 1 | Loro 7, Yjs 13, ≈ 1 |
 
 ### Room server, websockets (`wire`)
 
 | Operation | Metric | `ubuntu-latest` | `macos-latest` | `windows-latest` |
 |---|---|---|---|---|
-| Open a notebook of 100 cells | Join time | **Yjs** 1.4× | **Yjs** 1.4× | **Yjs** 1.6× |
-| Open a notebook of 100 cells | Encode time | **Yjs** 13× | **Yjs** 8× | **Yjs** 15× |
+| Open a notebook of 100 cells | Join time | **Yjs** 1.9× | ≈ | **Yjs** 1.7× |
+| Open a notebook of 100 cells | Encode time | **Yjs** 16× | **Yjs** 9.2× | **Yjs** 18× |
 | Open a notebook of 100 cells | Document size | **Yjs** 1.9× | **Yjs** 1.9× | **Yjs** 1.9× |
-| Open a notebook of 1,000 cells | Load time | **Yjs** 1.1× | ≈ | **Loro** 1.2× |
-| Open a notebook of 1,000 cells | Join time | **Yjs** 2.2× | **Yjs** 2.1× | **Yjs** 2.3× |
-| Typing, one keystroke per update | Operation p50 | **Loro** 2.6× | **Loro** 1.6× | **Yjs** 1.4× |
-| Typing, one keystroke per update | Delivery p50 | **Loro** 1.8× | **Loro** 1.4× | **Loro** 1.4× |
+| Open a notebook of 1,000 cells | Load time | ≈ | ≈ | **Yjs** 1.2× |
+| Open a notebook of 1,000 cells | Join time | **Yjs** 2.4× | **Yjs** 2.5× | **Yjs** 3.2× |
+| Typing, one keystroke per update | Operation p50 | ≈ | ≈ | ≈ |
+| Typing, one keystroke per update | Delivery p50 | **Loro** 1.8× | **Loro** 1.3× | **Loro** 1.8× |
 | Typing, one keystroke per update | Update bytes per edit | **Yjs** 5.7× | **Yjs** 5.7× | **Yjs** 5.7× |
-| Typing, coalesced | Measured time | **Loro** 2.1× | ≈ | **Loro** 1.5× |
+| Typing, coalesced | Measured time | **Loro** 1.8× | **Loro** 1.3× | **Loro** 1.7× |
 | Typing, coalesced | Update bytes | **Yjs** 3× | **Yjs** 3× | **Yjs** 3× |
-| Bulk paste | Operation p50 | ≈ | **Yjs** 1.6× | **Yjs** 1.5× |
-| Insert cells | Operation p50 | **Yjs** 1.2× | ≈ | **Yjs** 1.3× |
-| Delete cells | Operation p50 | ≈ | **Yjs** 1.3× | **Yjs** 1.9× |
-| Move cells | Operation p50 | **Loro** 8.4× | **Loro** 4.8× | **Loro** 4× |
-| Streamed output, one update per chunk | Measured time | **Loro** 2.4× | **Loro** 1.5× | **Loro** 1.6× |
+| Bulk paste | Operation p50 | **Yjs** 2.2× | **Yjs** 2.3× | **Yjs** 2.3× |
+| Insert cells | Operation p50 | ≈ | **Yjs** 1.2× | **Yjs** 1.2× |
+| Delete cells | Operation p50 | **Yjs** 1.1× | **Yjs** 2.4× | **Yjs** 1.4× |
+| Move cells | Operation p50 | **Loro** 6.5× | **Loro** 4.2× | **Loro** 5.2× |
+| Streamed output, one update per chunk | Measured time | **Loro** 2× | **Loro** 1.7× | **Loro** 1.9× |
 | Streamed output, one update per chunk | Update bytes | **Yjs** 2.3× | **Yjs** 2.3× | **Yjs** 2.3× |
-| Streamed output, coalesced | Measured time | **Loro** 4.2× | **Loro** 4.5× | **Loro** 4.7× |
-| Long streamed output, one update per chunk | Measured time | **Loro** 5.8× | **Loro** 6.1× | **Loro** 3.1× |
-| Long streamed output, coalesced | Measured time | **Loro** 5× | **Loro** 5.6× | **Loro** 5.4× |
-| Catch-up after an offline period | Catch-up time | **Yjs** 2.2× | **Yjs** 2.9× | **Yjs** 2.1× |
+| Streamed output, coalesced | Measured time | **Loro** 3.2× | **Loro** 3.5× | **Loro** 4.1× |
+| Long streamed output, one update per chunk | Measured time | **Loro** 3.3× | **Loro** 3.3× | **Loro** 3× |
+| Long streamed output, coalesced | Measured time | **Loro** 3.4× | **Loro** 3.5× | **Loro** 4.1× |
+| Catch-up after an offline period | Catch-up time | **Yjs** 3.4× | **Yjs** 3.2× | **Yjs** 3.1× |
 | Catch-up after an offline period | Catch-up bytes | **Loro** 2.6× | **Loro** 2.6× | **Loro** 2.6× |
-| **Better in** | | Loro 9, Yjs 10, ≈ 2 | Loro 8, Yjs 10, ≈ 3 | Loro 9, Yjs 12, ≈ 0 |
+| **Better in** | | Loro 8, Yjs 10, ≈ 3 | Loro 8, Yjs 10, ≈ 3 | Loro 8, Yjs 12, ≈ 1 |
 
 ## Stress, many concurrent consumers
 
@@ -164,43 +164,43 @@ Measured time of a run (every round of edits and the wait until every replica ag
 
 | Scenario | Clients | `ubuntu-latest` | `macos-latest` | `windows-latest` |
 |---|---|---|---|---|
-| Every client types in the same cell | 2 | 2.15 ms, 3.06 ms: **Loro** 1.4× | 3.08 ms, 4.15 ms: **Loro** 1.3× | 6.83 ms, 10.6 ms: **Loro** 1.5× |
-| Every client types in the same cell | 10 | 27.2 ms, 40 ms: **Loro** 1.5× | 45.2 ms, 50.7 ms: ≈ | 54.8 ms, 139 ms: **Loro** 2.5× |
-| Every client types in the same cell | 50 | 650 ms, 816 ms: **Loro** 1.3× | 687 ms, 1.01 s: **Loro** 1.5× | 1.16 s, 2.85 s: **Loro** 2.4× |
-| Every client types in the same cell | 100 | 3.11 s, 3.91 s: **Loro** 1.3× | – | – |
-| Every client edits across the notebook | 2 | 3.32 ms, 3.83 ms: **Loro** 1.2× | 4.1 ms, 5.55 ms: **Loro** 1.4× | 8.38 ms, 12 ms: ≈ |
-| Every client edits across the notebook | 10 | 38.9 ms, 48.7 ms: **Loro** 1.3× | 44.1 ms, 53.3 ms: **Loro** 1.2× | 77.5 ms, 138 ms: **Loro** 1.8× |
-| Every client edits across the notebook | 50 | 947 ms, 1.02 s: ≈ | 1.34 s, 1.75 s: **Loro** 1.3× | 1.49 s, 3.02 s: **Loro** 2× |
-| Every client edits across the notebook | 100 | 4.7 s, 4.96 s: ≈ | – | – |
-| Every client inserts cells | 2 | 2.44 ms, 1.6 ms: **Yjs** 1.5× | 3.05 ms, 4.03 ms: ≈ | 4.33 ms, 4.04 ms: ≈ |
-| Every client inserts cells | 10 | 23 ms, 18.7 ms: **Yjs** 1.2× | 29 ms, 33.8 ms: ≈ | 40.1 ms, 51.8 ms: **Loro** 1.3× |
-| Every client inserts cells | 50 | 455 ms, 403 ms: **Yjs** 1.1× | 801 ms, 663 ms: ≈ | 760 ms, 1.09 s: **Loro** 1.4× |
-| Every client inserts cells | 100 | 2.02 s, 1.89 s: ≈ | – | – |
-| Every client deletes cells | 2 | 4.05 ms, 1.37 ms: **Yjs** 3× | 5.11 ms, 3.07 ms: ≈ | 7.38 ms, 3.5 ms: **Yjs** 2.1× |
-| Every client deletes cells | 10 | 29.5 ms, 17.1 ms: **Yjs** 1.7× | 34.5 ms, 27.1 ms: **Yjs** 1.3× | 47.2 ms, 46.8 ms: ≈ |
-| Every client deletes cells | 50 | 324 ms, 342 ms: ≈ | 399 ms, 481 ms: **Loro** 1.2× | 498 ms, 901 ms: **Loro** 1.8× |
-| Every client deletes cells | 100 | 1.21 s, 1.44 s: **Loro** 1.2× | – | – |
-| Every client moves cells | 2 | 1.56 ms, 2.06 ms: **Loro** 1.3× | 2.61 ms, 2.59 ms: ≈ | 2.68 ms, 4.92 ms: **Loro** 1.8× |
-| Every client moves cells | 10 | 12.4 ms, no figure: **Loro** only | 16.6 ms, no figure: **Loro** only | 21.9 ms, no figure: **Loro** only |
-| Every client moves cells | 50 | 220 ms, no figure: **Loro** only | 282 ms, no figure: **Loro** only | 364 ms, no figure: **Loro** only |
-| Every client moves cells | 100 | 994 ms, no figure: **Loro** only | – | – |
-| Cells are inserted and deleted while others type in them | 2 | 5.06 ms, 4.39 ms: **Yjs** 1.2× | 9.33 ms, 7.76 ms: ≈ | 12.5 ms, 11.6 ms: ≈ |
-| Cells are inserted and deleted while others type in them | 10 | 58.4 ms, 48.8 ms: **Yjs** 1.2× | 82.3 ms, 65.8 ms: **Yjs** 1.2× | 122 ms, 138 ms: **Loro** 1.1× |
-| Cells are inserted and deleted while others type in them | 50 | 1.58 s, 1.21 s: **Yjs** 1.3× | 2.27 s, 1.46 s: **Yjs** 1.6× | 2.4 s, 2.84 s: **Loro** 1.2× |
-| Cells are inserted and deleted while others type in them | 100 | 8.85 s, 5.6 s: **Yjs** 1.6× | – | – |
-| Cells are moved while others edit them | 2 | 6.82 ms, no figure: **Loro** only | 12.4 ms, no figure: **Loro** only | 15.6 ms, no figure: **Loro** only |
-| Cells are moved while others edit them | 10 | 79.9 ms, no figure: **Loro** only | 98 ms, no figure: **Loro** only | 155 ms, no figure: **Loro** only |
-| Cells are moved while others edit them | 50 | 2.32 s, no figure: **Loro** only | 2.83 s, no figure: **Loro** only | 3.34 s, no figure: **Loro** only |
-| Cells are moved while others edit them | 100 | 13.4 s, no figure: **Loro** only | – | – |
-| Clients go offline, edit and come back together | 2 | 10.6 ms, 11.5 ms: ≈ | 22.7 ms, 20.6 ms: ≈ | 25.1 ms, 29.7 ms: **Loro** 1.2× |
-| Clients go offline, edit and come back together | 10 | 120 ms, 103 ms: **Yjs** 1.2× | 199 ms, 132 ms: **Yjs** 1.5× | 210 ms, 276 ms: **Loro** 1.3× |
-| Clients go offline, edit and come back together | 50 | 2.56 s, 2.03 s: **Yjs** 1.3× | 3.27 s, 2.7 s: ≈ | 6.3 s, 5.04 s: **Yjs** 1.3× |
-| A few clients paste while the others type, one reads late | 2 | 28.1 ms, 28.7 ms: ≈ | 28.7 ms, 28.2 ms: ≈ | 40.3 ms, 28.4 ms: ≈ |
-| A few clients paste while the others type, one reads late | 10 | 38.1 ms, 28.6 ms: **Yjs** 1.3× | 38.4 ms, 28 ms: **Yjs** 1.4× | 61.6 ms, 93.4 ms: **Loro** 1.5× |
-| A few clients paste while the others type, one reads late | 50 | 1.6 s, 638 ms: **Yjs** 2.5× | 2.07 s, 691 ms: **Yjs** 3× | 2.27 s, 1.74 s: **Yjs** 1.3× |
-| A few clients paste while the others type, one reads late | 100 | 8.64 s, 3.56 s: **Yjs** 2.4× | – | – |
-| Outputs, metadata and execution counts change while the source is typed | 2 | 4.45 ms, 4.69 ms: ≈ | 11.5 ms, 10.6 ms: ≈ | 10.6 ms, 12.4 ms: **Loro** 1.2× |
-| Outputs, metadata and execution counts change while the source is typed | 10 | 48.6 ms, 56.1 ms: **Loro** 1.2× | 82.6 ms, 73 ms: ≈ | 102 ms, 155 ms: **Loro** 1.5× |
-| Outputs, metadata and execution counts change while the source is typed | 50 | 1.25 s, 1.41 s: **Loro** 1.1× | 2.11 s, 2.21 s: ≈ | 1.94 s, 3.32 s: **Loro** 1.7× |
-| A long session: 150 rounds on one notebook | 2 | 75.3 ms, 135 ms: **Loro** 1.8× | 175 ms, 311 ms: **Loro** 1.8× | 210 ms, 360 ms: **Loro** 1.7× |
-| A long session: 150 rounds on one notebook | 10 | 2.42 s, 2.16 s: **Yjs** 1.1× | 3.11 s, 3.47 s: **Loro** 1.1× | 3.93 s, 5.31 s: **Loro** 1.4× |
+| Every client types in the same cell | 2 | 2.13 ms, 3.14 ms: **Loro** 1.5× | 3.41 ms, 6.24 ms: **Loro** 1.8× | 3.99 ms, 6.09 ms: **Loro** 1.5× |
+| Every client types in the same cell | 10 | 13 ms, 38.6 ms: **Loro** 3× | 16.2 ms, 41 ms: **Loro** 2.5× | 23.7 ms, 85 ms: **Loro** 3.6× |
+| Every client types in the same cell | 50 | 191 ms, 906 ms: **Loro** 4.7× | 213 ms, 1.04 s: **Loro** 4.9× | 339 ms, 1.73 s: **Loro** 5.1× |
+| Every client types in the same cell | 100 | 795 ms, 3.87 s: **Loro** 4.9× | – | – |
+| Every client edits across the notebook | 2 | 3.2 ms, 4 ms: **Loro** 1.2× | 3.49 ms, 4.67 ms: **Loro** 1.3× | 5.8 ms, 7.3 ms: **Loro** 1.3× |
+| Every client edits across the notebook | 10 | 22.1 ms, 50.4 ms: **Loro** 2.3× | 24.6 ms, 48.9 ms: **Loro** 2× | 58.4 ms, 107 ms: **Loro** 1.8× |
+| Every client edits across the notebook | 50 | 363 ms, 1.12 s: **Loro** 3.1× | 380 ms, 1.18 s: **Loro** 3.1× | 569 ms, 2.1 s: **Loro** 3.7× |
+| Every client edits across the notebook | 100 | 1.6 s, 4.63 s: **Loro** 2.9× | – | – |
+| Every client inserts cells | 2 | 2.12 ms, 1.74 ms: **Yjs** 1.2× | 2.53 ms, 1.7 ms: **Yjs** 1.5× | 3.37 ms, 3.13 ms: ≈ |
+| Every client inserts cells | 10 | 15.9 ms, 19.4 ms: **Loro** 1.2× | 13.5 ms, 21.7 ms: **Loro** 1.6× | 26 ms, 36.1 ms: **Loro** 1.4× |
+| Every client inserts cells | 50 | 291 ms, 409 ms: **Loro** 1.4× | 250 ms, 443 ms: **Loro** 1.8× | 450 ms, 752 ms: **Loro** 1.7× |
+| Every client inserts cells | 100 | 1.22 s, 1.67 s: **Loro** 1.4× | – | – |
+| Every client deletes cells | 2 | 3.78 ms, 1.61 ms: **Yjs** 2.3× | 3.6 ms, 1.78 ms: **Yjs** 2× | 5.27 ms, 2.77 ms: **Yjs** 1.9× |
+| Every client deletes cells | 10 | 23.1 ms, 18.2 ms: **Yjs** 1.3× | 18.1 ms, 22.8 ms: **Loro** 1.3× | 35.1 ms, 30.9 ms: **Yjs** 1.1× |
+| Every client deletes cells | 50 | 160 ms, 339 ms: **Loro** 2.1× | 122 ms, 364 ms: **Loro** 3× | 246 ms, 595 ms: **Loro** 2.4× |
+| Every client deletes cells | 100 | 452 ms, 1.16 s: **Loro** 2.6× | – | – |
+| Every client moves cells | 2 | 1.24 ms, 2.21 ms: **Loro** 1.8× | 1.42 ms, 2.16 ms: **Loro** 1.5× | 2.05 ms, 3.68 ms: **Loro** 1.8× |
+| Every client moves cells | 10 | 6.36 ms, no figure: **Loro** only | 5.9 ms, no figure: **Loro** only | 11 ms, no figure: **Loro** only |
+| Every client moves cells | 50 | 70.4 ms, no figure: **Loro** only | 60.4 ms, no figure: **Loro** only | 116 ms, no figure: **Loro** only |
+| Every client moves cells | 100 | 261 ms, no figure: **Loro** only | – | – |
+| Cells are inserted and deleted while others type in them | 2 | 5.75 ms, 4.71 ms: **Yjs** 1.2× | 5.43 ms, 4.96 ms: ≈ | 9.38 ms, 8.51 ms: ≈ |
+| Cells are inserted and deleted while others type in them | 10 | 37.9 ms, 50.7 ms: **Loro** 1.3× | 34.4 ms, 47.9 ms: **Loro** 1.4× | 64.1 ms, 92.6 ms: **Loro** 1.4× |
+| Cells are inserted and deleted while others type in them | 50 | 627 ms, 1.05 s: **Loro** 1.7× | 524 ms, 1.12 s: **Loro** 2.1× | 1.02 s, 1.85 s: **Loro** 1.8× |
+| Cells are inserted and deleted while others type in them | 100 | 2.84 s, 4.3 s: **Loro** 1.5× | – | – |
+| Cells are moved while others edit them | 2 | 7.7 ms, no figure: **Loro** only | 9.39 ms, no figure: **Loro** only | 12.7 ms, no figure: **Loro** only |
+| Cells are moved while others edit them | 10 | 47.7 ms, no figure: **Loro** only | 61.8 ms, no figure: **Loro** only | 81.1 ms, no figure: **Loro** only |
+| Cells are moved while others edit them | 50 | 784 ms, no figure: **Loro** only | 770 ms, no figure: **Loro** only | 1.23 s, no figure: **Loro** only |
+| Cells are moved while others edit them | 100 | 3.42 s, no figure: **Loro** only | – | – |
+| Clients go offline, edit and come back together | 2 | 11.2 ms, 12.1 ms: ≈ | 14 ms, 15 ms: ≈ | 19.1 ms, 22 ms: **Loro** 1.2× |
+| Clients go offline, edit and come back together | 10 | 72 ms, 101 ms: **Loro** 1.4× | 82.9 ms, 90.7 ms: ≈ | 127 ms, 190 ms: **Loro** 1.5× |
+| Clients go offline, edit and come back together | 50 | 1.33 s, 1.93 s: **Loro** 1.5× | 1.72 s, 2.15 s: **Loro** 1.3× | 5.39 s, 3.46 s: **Yjs** 1.6× |
+| A few clients paste while the others type, one reads late | 2 | 28.1 ms, 28.1 ms: ≈ | 29.2 ms, 28.1 ms: ≈ | 28.2 ms, 28 ms: ≈ |
+| A few clients paste while the others type, one reads late | 10 | 28.4 ms, 28.5 ms: ≈ | 28.9 ms, 34.3 ms: **Loro** 1.2× | 39.9 ms, 54.2 ms: **Loro** 1.4× |
+| A few clients paste while the others type, one reads late | 50 | 373 ms, 651 ms: **Loro** 1.7× | 471 ms, 879 ms: **Loro** 1.9× | 564 ms, 1.16 s: **Loro** 2.1× |
+| A few clients paste while the others type, one reads late | 100 | 1.79 s, 2.62 s: **Loro** 1.5× | – | – |
+| Outputs, metadata and execution counts change while the source is typed | 2 | 4.66 ms, 4.8 ms: ≈ | 8.05 ms, 6.23 ms: ≈ | 8.28 ms, 8.91 ms: ≈ |
+| Outputs, metadata and execution counts change while the source is typed | 10 | 34.7 ms, 57.4 ms: **Loro** 1.7× | 40.4 ms, 72.3 ms: **Loro** 1.8× | 58 ms, 106 ms: **Loro** 1.8× |
+| Outputs, metadata and execution counts change while the source is typed | 50 | 570 ms, 1.24 s: **Loro** 2.2× | 509 ms, 1.34 s: **Loro** 2.6× | 930 ms, 2.21 s: **Loro** 2.4× |
+| A long session: 150 rounds on one notebook | 2 | 74.5 ms, 140 ms: **Loro** 1.9× | 90.8 ms, 175 ms: **Loro** 1.9× | 135 ms, 258 ms: **Loro** 1.9× |
+| A long session: 150 rounds on one notebook | 10 | 530 ms, 2.1 s: **Loro** 4× | 470 ms, 2.27 s: **Loro** 4.8× | 891 ms, 3.66 s: **Loro** 4.1× |
