@@ -67,5 +67,5 @@ PyPI is still 1.19.0.
 
 ## What we do meanwhile
 
-The benchmark and our stack move to `loro` below 1.13 until a Python release carries the fix. The detailed
+The benchmark and our stack run on `loro` below 1.13 until a Python release carries the fix. The detailed
 reports print the versions each run used.
