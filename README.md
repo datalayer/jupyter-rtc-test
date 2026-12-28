@@ -158,9 +158,9 @@ The same harness checks the result of every run. Where the two stacks differ ([d
 python -m jupyter_rtc_test run --scenario trouble --level crdt,notebook,wire
 ```
 
-## Known regression in Loro's Python binding
+## A regression in Loro's Python binding, fixed in 1.21.3
 
-From `loro` 1.13 to 1.19.0 (the latest on PyPI), importing a round of concurrent edits costs more with every round already imported; 1.10.3 stays flat. It is what puts Loro behind Yjs at 100 clients in *cells are inserted and deleted while others type in them* and *a few clients paste while the others type*. The Rust and JavaScript packages fixed it in 1.21.2; the Python binding has no release with the fix yet, so this benchmark runs on `loro` below 1.13 meanwhile. [The figures and a reproduction with loro alone](./docs/loro-import-regression.md). Tracked upstream in [loro-py#40](https://github.com/loro-dev/loro-py/issues/40).
+From `loro` 1.13 to 1.19.0, importing a round of concurrent edits cost more with every round already imported, where 1.10.3 stays flat. It put Loro behind Yjs at 100 clients in *cells are inserted and deleted while others type in them* and *a few clients paste while the others type*. `loro` 1.21.3 fixes it, and this benchmark runs on `loro` 1.21.3 or later. [The figures and a reproduction with loro alone](./docs/loro-import-regression.md); reported upstream in [loro-py#40](https://github.com/loro-dev/loro-py/issues/40).
 
 ## More
 

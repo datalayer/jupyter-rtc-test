@@ -1,11 +1,11 @@
-# Loro's Python binding: importing concurrent edits slows down with the history
+# Loro's Python binding: importing concurrent edits slowed down with the history (fixed in 1.21.3)
 
-Tracked upstream: [loro-dev/loro-py#40](https://github.com/loro-dev/loro-py/issues/40).
+Reported upstream: [loro-dev/loro-py#40](https://github.com/loro-dev/loro-py/issues/40).
 
 ## What we see
 
 In `loro` (the Python binding, [loro-dev/loro-py](https://github.com/loro-dev/loro-py)) from 1.13 to 1.19.0, the
-latest on PyPI, the time to import a round of concurrent edits grows with the number of rounds already imported.
+time to import a round of concurrent edits grows with the number of rounds already imported.
 With 1.10.3 it stays flat. The work per round is the same: every document makes one edit, then imports the
 others' edits of that round.
 
@@ -62,10 +62,23 @@ A profile of the Loro side at 100 clients on 1.19.0 puts `LoroDoc.import_batch` 
 
 The Rust and JavaScript packages fixed it in 1.21.2. Their changelog names two fixes: per-import cost kept at
 O(log N) "instead of growing linearly with edits since the last full sync" for consecutive concurrent text
-imports, and an O(N) per-round walk of the history removed from concurrent two-way syncs. The Python binding on
-PyPI is still 1.19.0.
+imports, and an O(N) per-round walk of the history removed from concurrent two-way syncs. The Python binding
+carries them from 1.21.3.
 
-## What we do meanwhile
+The same reproduction, the three versions run one after the other on one machine (Linux, Python 3.13),
+milliseconds per `import_batch` of 99 updates:
 
-The benchmark and our stack run on `loro` below 1.13 until a Python release carries the fix. The detailed
-reports print the versions each run used.
+| Round | loro 1.10.3 | loro 1.19.0 | loro 1.21.3 |
+|---|---|---|---|
+| 1 | 1.1 | 1.1 | 0.8 |
+| 2 | 6.4 | 11.7 | 7.2 |
+| 3 | 35.9 | 89.7 | 46.5 |
+| 5 | 33.9 | 146.8 | 45.1 |
+| 10 | 36.5 | 290.0 | 44.7 |
+
+On 1.21.3 the cost per round is flat again, about 25% above 1.10.3 in this reproduction.
+
+## Since
+
+The benchmark and our stack (loro-sync 2.2.2) run on `loro` 1.21.3 or later. The detailed reports print the
+versions each run used.
