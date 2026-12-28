@@ -217,7 +217,6 @@ def test_the_readme_block_is_the_summary_at_a_glance(tmp_path):
     block = render_readme_block(reports)
     assert "| | `ubuntu-latest` | `macos-latest` |" in block
     # The conclusion sits under the legend and counts the table's own verdicts.
-    # Stress first, as in the table.
     assert block.splitlines()[2].startswith(
         "> **Overall, over 2 platforms:** with many concurrent consumers, at the largest level reached, "
         "**Loro** is the faster one (ahead in 22 of 22 comparisons, Yjs in 0); with a single consumer **Loro** is the faster one"
@@ -238,6 +237,9 @@ def test_the_readme_block_is_the_summary_at_a_glance(tmp_path):
         "Yjs: the top level in all 11 scenarios |"
     ) in block
     assert "[speed](reports/macos-latest/speed.md) · [stress](reports/macos-latest/stress.md)" in block
+    # One consumer first, then many: the cost of each operation, then what a shared notebook adds.
+    assert block.index("| **Speed, single consumer**") < block.index("| **Stress, many concurrent consumers**")
+    assert block.index("| Better in |") < block.index("| **Stress, many concurrent consumers**")
     # One row per operation: it stays readable at a glance.
     assert len(block.splitlines()) < 45
 

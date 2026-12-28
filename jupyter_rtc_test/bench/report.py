@@ -698,7 +698,23 @@ def render_readme_block(reports: Reports, threshold: float = DEFAULT_THRESHOLD, 
     )
     speed_sides: List[str] = []
     stress_sides: List[str] = []
-    # The stress rows first: many concurrent consumers is what a shared notebook is.
+    # The speed rows first: one consumer is the cost of each operation.
+    speed = _first(reports, "speed")
+    if speed is not None:
+        level = GLANCE_LEVEL if GLANCE_LEVEL in speed["levels"] else speed["levels"][-1]
+        row(f"**Speed, single consumer** ({LEVEL_TITLES[level].lower()})", [""] * len(platforms))
+        sides: Dict[str, List[str]] = {platform: [] for platform in platforms}
+        for entry in _entries(reports, "speed"):
+            metric = entry["headline"][0]
+            values = []
+            for platform in platforms:
+                text, side = _speed_cell(reports[platform].get("speed"), entry["id"], level, metric, threshold)
+                sides[platform].append(side)
+                values.append(text)
+            row(f"{_escape(entry['title'])}: {METRICS[metric].label.lower()}", values)
+        row("Better in", [_tally(sides[platform]) for platform in platforms])
+        speed_sides = [side for platform in platforms for side in sides[platform]]
+    # Then the stress rows: many concurrent consumers.
     stress = _first(reports, "stress")
     if stress is not None:
         row("**Stress, many concurrent consumers** (time for all to agree, by number of clients)", [""] * len(platforms))
@@ -719,21 +735,6 @@ def render_readme_block(reports: Reports, threshold: float = DEFAULT_THRESHOLD, 
         if any(text not in ("none", "–") for text in wrong):
             # Only when it happened: agreeing on a wrong notebook is the worst outcome.
             row("**Converged to another value than expected**", wrong)
-    speed = _first(reports, "speed")
-    if speed is not None:
-        level = GLANCE_LEVEL if GLANCE_LEVEL in speed["levels"] else speed["levels"][-1]
-        row(f"**Speed, single consumer** ({LEVEL_TITLES[level].lower()})", [""] * len(platforms))
-        sides: Dict[str, List[str]] = {platform: [] for platform in platforms}
-        for entry in _entries(reports, "speed"):
-            metric = entry["headline"][0]
-            values = []
-            for platform in platforms:
-                text, side = _speed_cell(reports[platform].get("speed"), entry["id"], level, metric, threshold)
-                sides[platform].append(side)
-                values.append(text)
-            row(f"{_escape(entry['title'])}: {METRICS[metric].label.lower()}", values)
-        row("Better in", [_tally(sides[platform]) for platform in platforms])
-        speed_sides = [side for platform in platforms for side in sides[platform]]
     row(
         "Detailed reports",
         [
