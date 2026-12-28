@@ -17,6 +17,18 @@
 How many times faster, measure by measure, on ubuntu-latest. Bars start at 1×, where both take the same time.
 
      Yjs faster │ Loro faster
+                │                              Many consumers, time for all to agree, at the largest level reached
+                │███████████████ 4.9×            Every client types in the same cell, 100 clients
+                │████████ 2.9×                   Every client edits across the notebook, 100 clients
+                │█ 1.4×                          Every client inserts cells, 100 clients
+                │██████ 2.6×                     Every client deletes cells, 100 clients
+                │ only Loro ended right          Every client moves cells, 100 clients
+                │██ 1.5×                         Cells are inserted and deleted while others type in them, 100 clients
+                │ only Loro ended right          Cells are moved while others edit them, 100 clients
+                │██ 1.5×                         Clients go offline, edit and come back together, 50 clients
+                │██ 1.5×                         A few clients paste while the others type, one reads late, 100 clients
+                │█████ 2.2×                      Outputs, metadata and execution counts change while the source is typed, 50 clients
+                │████████████ 4×                 A long session: 150 rounds on one notebook, 10 clients
                 │                              One consumer, over a room server
        1.9× ████│                                Open a notebook of 100 cells
                 ≈                                Open a notebook of 1,000 cells
@@ -31,23 +43,25 @@ How many times faster, measure by measure, on ubuntu-latest. Bars start at 1×, 
                 │█████████ 3.3×                  Long streamed output, one update per chunk
                 │██████████ 3.4×                 Long streamed output, coalesced
  3.4× ██████████│                                Catch-up after an offline period
-                │                              Many consumers, time for all to agree, at the largest level reached
-                │███████████████ 4.9×            Every client types in the same cell, 100 clients
-                │████████ 2.9×                   Every client edits across the notebook, 100 clients
-                │█ 1.4×                          Every client inserts cells, 100 clients
-                │██████ 2.6×                     Every client deletes cells, 100 clients
-                │ only Loro ended right          Every client moves cells, 100 clients
-                │██ 1.5×                         Cells are inserted and deleted while others type in them, 100 clients
-                │ only Loro ended right          Cells are moved while others edit them, 100 clients
-                │██ 1.5×                         Clients go offline, edit and come back together, 50 clients
-                │██ 1.5×                         A few clients paste while the others type, one reads late, 100 clients
-                │█████ 2.2×                      Outputs, metadata and execution counts change while the source is typed, 50 clients
-                │████████████ 4×                 A long session: 150 rounds on one notebook, 10 clients
 ```
 
 | | `ubuntu-latest` | `macos-latest` | `windows-latest` |
 |---|---|---|---|
 | Measured on | CI (GitHub Actions ubuntu26 X64), 2026-12-28, commit `f0e6d40`, Intel(R) Xeon(R) 6975P-C | CI (GitHub Actions macos26 ARM64), 2026-12-28, commit `f0e6d40`, Apple M1 (Virtual) | CI (GitHub Actions win25-vs2026 X64), 2026-12-28, commit `f0e6d40`, INTEL(R) XEON(R) PLATINUM 8573C |
+| **Stress, many concurrent consumers** (time for all to agree, by number of clients) |  |  |  |
+| Every client types in the same cell | 2: **Loro** 1.5× · 10: **Loro** 3× · 50: **Loro** 4.7× · 100: **Loro** 4.9× | 2: **Loro** 1.8× · 10: **Loro** 2.5× · 50: **Loro** 4.9× | 2: **Loro** 1.5× · 10: **Loro** 3.6× · 50: **Loro** 5.1× |
+| Every client edits across the notebook | 2: **Loro** 1.2× · 10: **Loro** 2.3× · 50: **Loro** 3.1× · 100: **Loro** 2.9× | 2: **Loro** 1.3× · 10: **Loro** 2× · 50: **Loro** 3.1× | 2: **Loro** 1.3× · 10: **Loro** 1.8× · 50: **Loro** 3.7× |
+| Every client inserts cells | 2: **Yjs** 1.2× · 10: **Loro** 1.2× · 50: **Loro** 1.4× · 100: **Loro** 1.4× | 2: **Yjs** 1.5× · 10: **Loro** 1.6× · 50: **Loro** 1.8× | 2: ≈ · 10: **Loro** 1.4× · 50: **Loro** 1.7× |
+| Every client deletes cells | 2: **Yjs** 2.3× · 10: **Yjs** 1.3× · 50: **Loro** 2.1× · 100: **Loro** 2.6× | 2: **Yjs** 2× · 10: **Loro** 1.3× · 50: **Loro** 3× | 2: **Yjs** 1.9× · 10: **Yjs** 1.1× · 50: **Loro** 2.4× |
+| Every client moves cells | 2: **Loro** 1.8× · 10: **Loro** only (Yjs converged to another value) · 50: **Loro** only · 100: **Loro** only | 2: **Loro** 1.5× · 10: **Loro** only (Yjs converged to another value) · 50: **Loro** only | 2: **Loro** 1.8× · 10: **Loro** only (Yjs converged to another value) · 50: **Loro** only |
+| Cells are inserted and deleted while others type in them | 2: **Yjs** 1.2× · 10: **Loro** 1.3× · 50: **Loro** 1.7× · 100: **Loro** 1.5× | 2: ≈ · 10: **Loro** 1.4× · 50: **Loro** 2.1× | 2: ≈ · 10: **Loro** 1.4× · 50: **Loro** 1.8× |
+| Cells are moved while others edit them | 2: **Loro** only (Yjs converged to another value) · 10: **Loro** only · 50: **Loro** only · 100: **Loro** only | 2: **Loro** only (Yjs converged to another value) · 10: **Loro** only · 50: **Loro** only | 2: **Loro** only (Yjs converged to another value) · 10: **Loro** only · 50: **Loro** only |
+| Clients go offline, edit and come back together | 2: ≈ · 10: **Loro** 1.4× · 50: **Loro** 1.5× | 2: ≈ · 10: ≈ · 50: **Loro** 1.3× | 2: **Loro** 1.2× · 10: **Loro** 1.5× · 50: **Yjs** 1.6× |
+| A few clients paste while the others type, one reads late | 2: ≈ · 10: ≈ · 50: **Loro** 1.7× · 100: **Loro** 1.5× | 2: ≈ · 10: **Loro** 1.2× · 50: **Loro** 1.9× | 2: ≈ · 10: **Loro** 1.4× · 50: **Loro** 2.1× |
+| Outputs, metadata and execution counts change while the source is typed | 2: ≈ · 10: **Loro** 1.7× · 50: **Loro** 2.2× | 2: ≈ · 10: **Loro** 1.8× · 50: **Loro** 2.6× | 2: ≈ · 10: **Loro** 1.8× · 50: **Loro** 2.4× |
+| A long session: 150 rounds on one notebook | 2: **Loro** 1.9× · 10: **Loro** 4× | 2: **Loro** 1.9× · 10: **Loro** 4.8× | 2: **Loro** 1.9× · 10: **Loro** 4.1× |
+| Largest level that ended correct | Loro: the top level in all 11 scenarios. Yjs: the top level in 9 of 11 scenarios; every client moves cells: 2 of 100; cells are moved while others edit them: none of 100 | Loro: the top level in all 11 scenarios. Yjs: the top level in 9 of 11 scenarios; every client moves cells: 2 of 50; cells are moved while others edit them: none of 50 | Loro: the top level in all 11 scenarios. Yjs: the top level in 9 of 11 scenarios; every client moves cells: 2 of 50; cells are moved while others edit them: none of 50 |
+| **Converged to another value than expected** | Yjs at 10 clients, every client moves cells: 5 duplicated cell ids; Yjs at 2 clients, cells are moved while others edit them: 1 duplicated cell ids; 1 deleted cell still there (cell-8); 18 characters missing in cells 5, 10, 17 and 3 more; 80 output characters missing in cells 6, 19 | Yjs at 10 clients, every client moves cells: 5 duplicated cell ids; Yjs at 2 clients, cells are moved while others edit them: 1 duplicated cell ids; 1 deleted cell still there (cell-8); 18 characters missing in cells 5, 10, 17 and 3 more; 80 output characters missing in cells 6, 19 | Yjs at 10 clients, every client moves cells: 5 duplicated cell ids; Yjs at 2 clients, cells are moved while others edit them: 1 duplicated cell ids; 1 deleted cell still there (cell-8); 18 characters missing in cells 5, 10, 17 and 3 more; 80 output characters missing in cells 6, 19 |
 | **Speed, single consumer** (room server, websockets) |  |  |  |
 | Open a notebook of 100 cells: join time | **Yjs** 1.9× | ≈ | **Yjs** 1.7× |
 | Open a notebook of 1,000 cells: load time | ≈ | ≈ | **Yjs** 1.2× |
@@ -63,20 +77,6 @@ How many times faster, measure by measure, on ubuntu-latest. Bars start at 1×, 
 | Long streamed output, coalesced: measured time | **Loro** 3.4× | **Loro** 3.5× | **Loro** 4.1× |
 | Catch-up after an offline period: catch-up time | **Yjs** 3.4× | **Yjs** 3.2× | **Yjs** 3.1× |
 | Better in | Loro 6, Yjs 4, ≈ 3 | Loro 6, Yjs 4, ≈ 3 | Loro 6, Yjs 6, ≈ 1 |
-| **Stress, many concurrent consumers** (time for all to agree, by number of clients) |  |  |  |
-| Every client types in the same cell | 2: **Loro** 1.5× · 10: **Loro** 3× · 50: **Loro** 4.7× · 100: **Loro** 4.9× | 2: **Loro** 1.8× · 10: **Loro** 2.5× · 50: **Loro** 4.9× | 2: **Loro** 1.5× · 10: **Loro** 3.6× · 50: **Loro** 5.1× |
-| Every client edits across the notebook | 2: **Loro** 1.2× · 10: **Loro** 2.3× · 50: **Loro** 3.1× · 100: **Loro** 2.9× | 2: **Loro** 1.3× · 10: **Loro** 2× · 50: **Loro** 3.1× | 2: **Loro** 1.3× · 10: **Loro** 1.8× · 50: **Loro** 3.7× |
-| Every client inserts cells | 2: **Yjs** 1.2× · 10: **Loro** 1.2× · 50: **Loro** 1.4× · 100: **Loro** 1.4× | 2: **Yjs** 1.5× · 10: **Loro** 1.6× · 50: **Loro** 1.8× | 2: ≈ · 10: **Loro** 1.4× · 50: **Loro** 1.7× |
-| Every client deletes cells | 2: **Yjs** 2.3× · 10: **Yjs** 1.3× · 50: **Loro** 2.1× · 100: **Loro** 2.6× | 2: **Yjs** 2× · 10: **Loro** 1.3× · 50: **Loro** 3× | 2: **Yjs** 1.9× · 10: **Yjs** 1.1× · 50: **Loro** 2.4× |
-| Every client moves cells | 2: **Loro** 1.8× · 10: **Loro** only (Yjs converged to another value) · 50: **Loro** only · 100: **Loro** only | 2: **Loro** 1.5× · 10: **Loro** only (Yjs converged to another value) · 50: **Loro** only | 2: **Loro** 1.8× · 10: **Loro** only (Yjs converged to another value) · 50: **Loro** only |
-| Cells are inserted and deleted while others type in them | 2: **Yjs** 1.2× · 10: **Loro** 1.3× · 50: **Loro** 1.7× · 100: **Loro** 1.5× | 2: ≈ · 10: **Loro** 1.4× · 50: **Loro** 2.1× | 2: ≈ · 10: **Loro** 1.4× · 50: **Loro** 1.8× |
-| Cells are moved while others edit them | 2: **Loro** only (Yjs converged to another value) · 10: **Loro** only · 50: **Loro** only · 100: **Loro** only | 2: **Loro** only (Yjs converged to another value) · 10: **Loro** only · 50: **Loro** only | 2: **Loro** only (Yjs converged to another value) · 10: **Loro** only · 50: **Loro** only |
-| Clients go offline, edit and come back together | 2: ≈ · 10: **Loro** 1.4× · 50: **Loro** 1.5× | 2: ≈ · 10: ≈ · 50: **Loro** 1.3× | 2: **Loro** 1.2× · 10: **Loro** 1.5× · 50: **Yjs** 1.6× |
-| A few clients paste while the others type, one reads late | 2: ≈ · 10: ≈ · 50: **Loro** 1.7× · 100: **Loro** 1.5× | 2: ≈ · 10: **Loro** 1.2× · 50: **Loro** 1.9× | 2: ≈ · 10: **Loro** 1.4× · 50: **Loro** 2.1× |
-| Outputs, metadata and execution counts change while the source is typed | 2: ≈ · 10: **Loro** 1.7× · 50: **Loro** 2.2× | 2: ≈ · 10: **Loro** 1.8× · 50: **Loro** 2.6× | 2: ≈ · 10: **Loro** 1.8× · 50: **Loro** 2.4× |
-| A long session: 150 rounds on one notebook | 2: **Loro** 1.9× · 10: **Loro** 4× | 2: **Loro** 1.9× · 10: **Loro** 4.8× | 2: **Loro** 1.9× · 10: **Loro** 4.1× |
-| Largest level that ended correct | Loro: the top level in all 11 scenarios. Yjs: the top level in 9 of 11 scenarios; every client moves cells: 2 of 100; cells are moved while others edit them: none of 100 | Loro: the top level in all 11 scenarios. Yjs: the top level in 9 of 11 scenarios; every client moves cells: 2 of 50; cells are moved while others edit them: none of 50 | Loro: the top level in all 11 scenarios. Yjs: the top level in 9 of 11 scenarios; every client moves cells: 2 of 50; cells are moved while others edit them: none of 50 |
-| **Converged to another value than expected** | Yjs at 10 clients, every client moves cells: 5 duplicated cell ids; Yjs at 2 clients, cells are moved while others edit them: 1 duplicated cell ids; 1 deleted cell still there (cell-8); 18 characters missing in cells 5, 10, 17 and 3 more; 80 output characters missing in cells 6, 19 | Yjs at 10 clients, every client moves cells: 5 duplicated cell ids; Yjs at 2 clients, cells are moved while others edit them: 1 duplicated cell ids; 1 deleted cell still there (cell-8); 18 characters missing in cells 5, 10, 17 and 3 more; 80 output characters missing in cells 6, 19 | Yjs at 10 clients, every client moves cells: 5 duplicated cell ids; Yjs at 2 clients, cells are moved while others edit them: 1 duplicated cell ids; 1 deleted cell still there (cell-8); 18 characters missing in cells 5, 10, 17 and 3 more; 80 output characters missing in cells 6, 19 |
 | Detailed reports | [speed](reports/ubuntu-latest/speed.md) · [stress](reports/ubuntu-latest/stress.md) | [speed](reports/macos-latest/speed.md) · [stress](reports/macos-latest/stress.md) | [speed](reports/windows-latest/speed.md) · [stress](reports/windows-latest/stress.md) |
 
 Every figure, with medians and p95, is in the detailed reports; [the summary](reports/SUMMARY.md) has the three levels of the speed suite and the stress limits. A column named `local` was measured on a developer machine, not in CI.
@@ -100,9 +100,9 @@ Every edit is drawn from a seeded generator, so both sides receive the same ones
 
 ## The two suites
 
-**Speed, single consumer.** One client edits and a second, passive one receives, so nothing is concurrent: this is the cost of each operation. Opening a notebook (load, join, save, read back, document size), typing one keystroke per update and coalesced, bulk paste, inserting, deleting and moving cells, streaming output per chunk and coalesced, catching up after an offline period, with the bytes each one puts on the wire. Each is run at the three levels above, once to warm up and then 5 times; the reports give the median and the p95 of those repetitions.
-
 **Stress, many concurrent consumers.** 2, 10, 50 and 100 clients on one room server over websockets, all editing the same notebook at once: in one cell, and across the notebook; then aimed at the same cells (typing in a cell another client deletes or moves, two moves of one cell, a deletion against a move), going offline by thirds and coming back together with a late joiner and a leaver, pasting among keystrokes beside a slow consumer, streaming outputs and setting execution counts and metadata under the typing, and for 150 rounds on one notebook. For each level: whether every replica ended equal with no edit lost, doubled or invented, the time for all of them to agree, throughput, delivery percentiles, bytes, memory. A level that does not converge, ends wrong or runs out of time is reported as that; the levels above it are not run for that side. The top level is 100 on Linux and 50 on macOS and Windows, whose CI runners are smaller.
+
+**Speed, single consumer.** One client edits and a second, passive one receives, so nothing is concurrent: this is the cost of each operation. Opening a notebook (load, join, save, read back, document size), typing one keystroke per update and coalesced, bulk paste, inserting, deleting and moving cells, streaming output per chunk and coalesced, catching up after an offline period, with the bytes each one puts on the wire. Each is run at the three levels above, once to warm up and then 5 times; the reports give the median and the p95 of those repetitions.
 
 [Scenarios](./docs/scenarios.md) lists every entry of both suites.
 

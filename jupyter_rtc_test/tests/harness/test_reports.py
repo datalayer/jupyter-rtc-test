@@ -238,9 +238,12 @@ def test_the_readme_block_is_the_summary_at_a_glance(tmp_path):
         "Yjs: the top level in all 11 scenarios |"
     ) in block
     assert "[speed](reports/macos-latest/speed.md) · [stress](reports/macos-latest/stress.md)" in block
-    # One consumer first, then many: the cost of each operation, then what a shared notebook adds.
-    assert block.index("| **Speed, single consumer**") < block.index("| **Stress, many concurrent consumers**")
-    assert block.index("| Better in |") < block.index("| **Stress, many concurrent consumers**")
+    # Many consumers first, then one: what a shared notebook is, then the cost of each operation.
+    assert block.index("| **Stress, many concurrent consumers**") < block.index("| **Speed, single consumer**")
+    assert block.index("| Largest level that ended correct |") < block.index("| **Speed, single consumer**")
+    # The plot in the same order as the table.
+    assert block.index("Many consumers, time for all to agree") < block.index("One consumer, over a room server")
+    assert block.index("Every client types in the same cell, 50 clients") < block.index("Typing, one keystroke per update")
     # One row per operation: it stays readable at a glance.
     assert len([line for line in block.splitlines() if line.startswith("|")]) < 45
     # The plot of the first platform sits before the table: a bar per measure, from the 1× line.
