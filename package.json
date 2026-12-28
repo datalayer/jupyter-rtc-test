@@ -1,6 +1,6 @@
 {
   "name": "@datalayer/jupyter-rtc-test",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Measure Jupyter real-time collaboration: the same scenarios on Yjs and on Loro.",
   "keywords": [
     "jupyter",
@@ -90,7 +90,7 @@
   },
   "dependencies": {
     "@datalayer/icons-react": "^1.1.5",
-    "@datalayer/loro-sync": "^2.1.0",
+    "@datalayer/loro-sync": "^2.2.2",
     "@datalayer/nbmodel": "^2.0.0",
     "@datalayer/primer-addons": "^1.0.67",
     "@jupyter/ydoc": "^4.1.1",
@@ -98,7 +98,7 @@
     "@primer/react": "^37.31.0",
     "echarts": "^5.5.0",
     "echarts-for-react": "^3.0.2",
-    "loro-crdt": "^1.16.4",
+    "loro-crdt": "^1.21.3",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "yjs": "^13.6.24"
@@ -111,8 +111,8 @@
     "@babel/preset-react": "^7.29.17",
     "@babel/preset-typescript": "^7.29.17",
     "@jupyter/builder": "^1.1.1",
-    "@jupyterlab/launcher": "^4.6.3",
-    "@jupyterlab/testutils": "^4.6.3",
+    "@jupyterlab/launcher": "^4.7.0",
+    "@jupyterlab/testutils": "^4.7.0",
     "@svgr/webpack": "^8.1.0",
     "@types/jest": "^29.5.14",
     "@types/node": "^22.14.1",

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.21", "jupyterlab>=4.6,<5", "hatch-nodejs-version>=0.3.2"]
+requires = ["hatchling>=1.21", "jupyterlab>=4.7.0,<5", "hatch-nodejs-version>=0.3.2"]
 build-backend = "hatchling.build"
 
 [project]
@@ -29,10 +29,9 @@ dependencies = [
     "jupyter_server>=2.10,<3",
     "jupyter-server-ydoc>=3.0.4",
     "jupyter_ydoc>=4.2.1",
-    "jupyterlab>=4.6,<5",
-    # Under 1.13: from loro 1.13 to 1.19 importing concurrent edits costs time that grows with the history.
-    "loro>=1.10,<1.13",
-    "loro-sync>=2.1.0",
+    "jupyterlab>=4.7.0,<5",
+    "loro>=1.21.3,<2",
+    "loro-sync>=2.2.2",
     "nbmodel>=2.1.1",
     "psutil",
     "pycrdt>=0.14.13",
