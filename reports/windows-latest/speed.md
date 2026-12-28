@@ -2,7 +2,7 @@
 
 Loro and Yjs through the same scenarios. One client edits; a second, passive client receives, so that the delivery of each edit can be timed. Nothing is concurrent: this is the cost of each operation.
 
-Measured on 2026-12-28, commit `f0e6d40`, CI (GitHub Actions win25-vs2026 X64).
+Measured on 2026-12-28, commit `bdffdad`, CI (GitHub Actions win25-vs2026 X64).
 
 ## Environment
 
@@ -10,9 +10,9 @@ Measured on 2026-12-28, commit `f0e6d40`, CI (GitHub Actions win25-vs2026 X64).
 |---|---|
 | Platform | `windows-latest` |
 | Ran on | CI (GitHub Actions win25-vs2026 X64) |
-| Date, commit | 2026-12-28, commit `f0e6d40` |
+| Date, commit | 2026-12-28, commit `bdffdad` |
 | OS | Windows-2025Server-10.0.26100-SP0 |
-| CPU | INTEL(R) XEON(R) PLATINUM 8573C, 4 logical CPUs, AMD64 |
+| CPU | AMD EPYC 9V74 80-Core Processor, 4 logical CPUs, AMD64 |
 | Memory | 16.0 GiB |
 | Python | 3.13.17 (CPython) |
 | Node.js | 22.24.0 (on the machine; these suites run in Python) |
@@ -20,7 +20,7 @@ Measured on 2026-12-28, commit `f0e6d40`, CI (GitHub Actions win25-vs2026 X64).
 | Yjs stack | pycrdt 0.14.13, pycrdt-websocket 0.16.9, jupyter-ydoc 4.2.1 |
 | Transport | websockets 17.4 |
 | Run | full mode, seed 1, 1 warm-up (not counted), 5 repetitions per cell, each cell in its own process |
-| Duration | 5 min 52 s |
+| Duration | 7 min 2 s |
 
 ## How to read
 
@@ -42,24 +42,24 @@ Scenario `large-notebook-load` with cells=100.
 
 | Level | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
-| `crdt` | Load time | 3.67 ms | 3.9 ms | 2.1 ms | 3.44 ms | 1.75× | Yjs |
-| `crdt` | Join time | 3.44 ms | 3.69 ms | 791 µs | 938 µs | 4.36× | Yjs |
+| `crdt` | Load time | 3.87 ms | 4.03 ms | 2.57 ms | 2.67 ms | 1.5× | Yjs |
+| `crdt` | Join time | 3.42 ms | 3.67 ms | 892 µs | 1 ms | 3.83× | Yjs |
 | `crdt` | Join bytes | 88.1 KiB | 88.1 KiB | 85.5 KiB | 85.5 KiB | 1.03× |  |
 | `crdt` | Document size | 179 KiB | 179 KiB | 85.5 KiB | 85.5 KiB | 2.09× | Yjs |
-| `crdt` | Encode time | 2.19 ms | 2.31 ms | 141 µs | 178 µs | 15.5× | Yjs |
-| `crdt` | Decode time | 136 µs | 182 µs | 480 µs | 609 µs | 0.283× | Loro |
-| `notebook` | Load time | 5.66 ms | 5.92 ms | 4.83 ms | 5.13 ms | 1.17× |  |
-| `notebook` | Join time | 3.93 ms | 4.15 ms | 1.42 ms | 1.44 ms | 2.76× | Yjs |
+| `crdt` | Encode time | 2.26 ms | 2.62 ms | 185 µs | 191 µs | 12.2× | Yjs |
+| `crdt` | Decode time | 139 µs | 163 µs | 519 µs | 635 µs | 0.268× | Loro |
+| `notebook` | Load time | 5.63 ms | 5.72 ms | 5.85 ms | 6.19 ms | 0.963× |  |
+| `notebook` | Join time | 3.95 ms | 4.12 ms | 1.65 ms | 2.12 ms | 2.4× | Yjs |
 | `notebook` | Join bytes | 96.6 KiB | 96.6 KiB | 100 KiB | 100 KiB | 0.962× |  |
 | `notebook` | Document size | 191 KiB | 191 KiB | 100 KiB | 100 KiB | 1.9× | Yjs |
-| `notebook` | Encode time | 3.19 ms | 3.24 ms | 183 µs | 247 µs | 17.5× | Yjs |
-| `notebook` | Decode time | 125 µs | 154 µs | 1.01 ms | 1.19 ms | 0.125× | Loro |
-| `wire` | Load time | 5.41 ms | 5.94 ms | 4.8 ms | 5.44 ms | 1.13× |  |
-| `wire` | Join time | 5.27 ms | 6.69 ms | 3.18 ms | 3.42 ms | 1.66× | Yjs |
+| `notebook` | Encode time | 3.21 ms | 3.55 ms | 262 µs | 326 µs | 12.3× | Yjs |
+| `notebook` | Decode time | 127 µs | 128 µs | 1.15 ms | 1.16 ms | 0.11× | Loro |
+| `wire` | Load time | 5.57 ms | 5.94 ms | 5.85 ms | 5.97 ms | 0.951× |  |
+| `wire` | Join time | 5.57 ms | 5.91 ms | 3.54 ms | 3.61 ms | 1.57× | Yjs |
 | `wire` | Join bytes | 191 KiB | 191 KiB | 100 KiB | 100 KiB | 1.91× | Yjs |
 | `wire` | Document size | 191 KiB | 191 KiB | 100 KiB | 100 KiB | 1.91× | Yjs |
-| `wire` | Encode time | 3.48 ms | 3.53 ms | 188 µs | 202 µs | 18.5× | Yjs |
-| `wire` | Decode time | 129 µs | 208 µs | 933 µs | 1.1 ms | 0.138× | Loro |
+| `wire` | Encode time | 3.43 ms | 3.51 ms | 275 µs | 458 µs | 12.4× | Yjs |
+| `wire` | Decode time | 139 µs | 157 µs | 1.13 ms | 1.56 ms | 0.123× | Loro |
 
 ## Open a notebook of 1,000 cells
 
@@ -69,26 +69,26 @@ Scenario `large-notebook-load` with cells=1000.
 
 | Level | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
-| `crdt` | Load time | 39.2 ms | 41.4 ms | 26.3 ms | 26.6 ms | 1.49× | Yjs |
-| `crdt` | Join time | 32.4 ms | 37 ms | 7.3 ms | 8.1 ms | 4.44× | Yjs |
+| `crdt` | Load time | 36.2 ms | 36.5 ms | 29.7 ms | 30.4 ms | 1.22× | Yjs |
+| `crdt` | Join time | 33.3 ms | 36.9 ms | 8.24 ms | 12.4 ms | 4.04× | Yjs |
 | `crdt` | Join bytes | 884 KiB | 884 KiB | 857 KiB | 857 KiB | 1.03× |  |
 | `crdt` | Document size | 1.75 MiB | 1.75 MiB | 857 KiB | 857 KiB | 2.09× | Yjs |
-| `crdt` | Encode time | 23.8 ms | 24.8 ms | 1.81 ms | 2.08 ms | 13.2× | Yjs |
-| `crdt` | Decode time | 1.08 ms | 1.12 ms | 4.45 ms | 5.02 ms | 0.243× | Loro |
-| `crdt` | Peak memory | 341 MiB | 341 MiB | 126 MiB | 126 MiB | 2.7× | Yjs |
-| `notebook` | Load time | 57.3 ms | 58.3 ms | 51.5 ms | 52.6 ms | 1.11× | Yjs |
-| `notebook` | Join time | 41.6 ms | 43.4 ms | 13.1 ms | 13.7 ms | 3.17× | Yjs |
+| `crdt` | Encode time | 24.9 ms | 26.1 ms | 2.45 ms | 2.48 ms | 10.2× | Yjs |
+| `crdt` | Decode time | 899 µs | 914 µs | 4.91 ms | 5.51 ms | 0.183× | Loro |
+| `crdt` | Peak memory | 341 MiB | 341 MiB | 127 MiB | 127 MiB | 2.69× | Yjs |
+| `notebook` | Load time | 54 ms | 55.8 ms | 57.1 ms | 57.4 ms | 0.945× |  |
+| `notebook` | Join time | 41.2 ms | 42.6 ms | 14.5 ms | 14.6 ms | 2.85× | Yjs |
 | `notebook` | Join bytes | 967 KiB | 967 KiB | 1005 KiB | 1005 KiB | 0.962× |  |
 | `notebook` | Document size | 1.85 MiB | 1.85 MiB | 1005 KiB | 1005 KiB | 1.89× | Yjs |
-| `notebook` | Encode time | 34.9 ms | 35.9 ms | 2.63 ms | 2.74 ms | 13.3× | Yjs |
-| `notebook` | Decode time | 1.25 ms | 1.31 ms | 10.4 ms | 11.2 ms | 0.121× | Loro |
-| `notebook` | Peak memory | 386 MiB | 386 MiB | 199 MiB | 199 MiB | 1.94× | Yjs |
-| `wire` | Load time | 59.9 ms | 67 ms | 49.8 ms | 52.5 ms | 1.2× | Yjs |
-| `wire` | Join time | 48.8 ms | 50.4 ms | 15.2 ms | 16.5 ms | 3.21× | Yjs |
+| `notebook` | Encode time | 35.8 ms | 36.3 ms | 3.59 ms | 3.61 ms | 9.99× | Yjs |
+| `notebook` | Decode time | 929 µs | 946 µs | 11.1 ms | 11.5 ms | 0.0834× | Loro |
+| `notebook` | Peak memory | 385 MiB | 385 MiB | 199 MiB | 199 MiB | 1.93× | Yjs |
+| `wire` | Load time | 55.3 ms | 55.5 ms | 59.4 ms | 60.2 ms | 0.932× |  |
+| `wire` | Join time | 45.9 ms | 46.6 ms | 18.8 ms | 20.7 ms | 2.44× | Yjs |
 | `wire` | Join bytes | 1.85 MiB | 1.85 MiB | 1005 KiB | 1005 KiB | 1.89× | Yjs |
 | `wire` | Document size | 1.85 MiB | 1.85 MiB | 1005 KiB | 1005 KiB | 1.89× | Yjs |
-| `wire` | Encode time | 36.8 ms | 37.9 ms | 2.51 ms | 2.58 ms | 14.6× | Yjs |
-| `wire` | Decode time | 1.24 ms | 1.28 ms | 10.3 ms | 10.9 ms | 0.12× | Loro |
+| `wire` | Encode time | 37.2 ms | 40.5 ms | 3.55 ms | 3.66 ms | 10.5× | Yjs |
+| `wire` | Decode time | 967 µs | 1 ms | 11.1 ms | 11.7 ms | 0.0868× | Loro |
 | `wire` | Peak memory | 306 MiB | 306 MiB | 213 MiB | 213 MiB | 1.44× | Yjs |
 
 ## Typing, one keystroke per update
@@ -99,25 +99,25 @@ Scenario `sequential-typing` with ops=1000.
 
 | Level | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
-| `crdt` | Operation p50 | 11.7 µs | 11.7 µs | 13.1 µs | 13.5 µs | 0.893× | Loro |
-| `crdt` | Operation p95 | 12.7 µs | 16.6 µs | 14.5 µs | 21.2 µs | 0.876× |  |
+| `crdt` | Operation p50 | 12.1 µs | 12.4 µs | 14.9 µs | 15 µs | 0.812× | Loro |
+| `crdt` | Operation p95 | 13.7 µs | 16.4 µs | 16 µs | 23.6 µs | 0.856× |  |
 | `crdt` | Update bytes per edit | 82.7 B | 82.7 B | 11.8 B | 11.8 B | 7.04× | Yjs |
-| `crdt` | Delivery p50 | 17.2 µs | 18.3 µs | 12.6 µs | 12.8 µs | 1.37× | Yjs |
-| `crdt` | Delivery p95 | 19 µs | 24.9 µs | 14.6 µs | 19.4 µs | 1.3× |  |
+| `crdt` | Delivery p50 | 17.8 µs | 18.9 µs | 13.2 µs | 13.5 µs | 1.35× | Yjs |
+| `crdt` | Delivery p95 | 19.9 µs | 22.2 µs | 15 µs | 21.5 µs | 1.33× |  |
 | `crdt` | Bytes on the wire | 162 KiB | 162 KiB | 23 KiB | 23 KiB | 7.04× | Yjs |
 | `crdt` | Document growth | 2.04 KiB | 2.04 KiB | 1006 B | 1006 B | 2.08× | Yjs |
-| `notebook` | Operation p50 | 12.5 µs | 12.7 µs | 13.7 µs | 14.2 µs | 0.912× |  |
-| `notebook` | Operation p95 | 14.2 µs | 19.5 µs | 15.9 µs | 16.3 µs | 0.893× |  |
+| `notebook` | Operation p50 | 14.2 µs | 14.3 µs | 16.4 µs | 16.7 µs | 0.866× | Loro |
+| `notebook` | Operation p95 | 15.8 µs | 19.5 µs | 18.4 µs | 26.2 µs | 0.859× |  |
 | `notebook` | Update bytes per edit | 82.7 B | 82.7 B | 11.8 B | 11.8 B | 7.03× | Yjs |
-| `notebook` | Delivery p50 | 17.1 µs | 17.7 µs | 13.2 µs | 13.8 µs | 1.3× | Yjs |
-| `notebook` | Delivery p95 | 19.3 µs | 25.9 µs | 15.7 µs | 16 µs | 1.23× | Yjs |
+| `notebook` | Delivery p50 | 18.2 µs | 19.1 µs | 15.4 µs | 15.9 µs | 1.18× | Yjs |
+| `notebook` | Delivery p95 | 20.3 µs | 24.8 µs | 18.3 µs | 25.6 µs | 1.11× |  |
 | `notebook` | Bytes on the wire | 162 KiB | 162 KiB | 23 KiB | 23 KiB | 7.03× | Yjs |
 | `notebook` | Document growth | 2.05 KiB | 2.05 KiB | 1006 B | 1006 B | 2.08× | Yjs |
-| `wire` | Operation p50 | 18.8 µs | 19.5 µs | 17.5 µs | 17.7 µs | 1.07× |  |
-| `wire` | Operation p95 | 29.2 µs | 30.3 µs | 24.6 µs | 26 µs | 1.19× | Yjs |
+| `wire` | Operation p50 | 28.2 µs | 28.3 µs | 19.3 µs | 19.7 µs | 1.46× | Yjs |
+| `wire` | Operation p95 | 37.4 µs | 40.8 µs | 26.3 µs | 29.2 µs | 1.42× | Yjs |
 | `wire` | Update bytes per edit | 83.7 B | 83.7 B | 14.8 B | 14.8 B | 5.67× | Yjs |
-| `wire` | Delivery p50 | 183 µs | 187 µs | 332 µs | 334 µs | 0.553× | Loro |
-| `wire` | Delivery p95 | 247 µs | 268 µs | 425 µs | 436 µs | 0.581× | Loro |
+| `wire` | Delivery p50 | 251 µs | 254 µs | 383 µs | 387 µs | 0.656× | Loro |
+| `wire` | Delivery p95 | 324 µs | 335 µs | 469 µs | 483 µs | 0.69× | Loro |
 | `wire` | Bytes on the wire | 164 KiB | 164 KiB | 43.3 KiB | 43.3 KiB | 3.78× | Yjs |
 | `wire` | Document growth | 2.06 KiB | 2.07 KiB | 1006 B | 1006 B | 2.1× | Yjs |
 
@@ -132,27 +132,27 @@ Scenario `sequential-typing` with batch=20, ops=1000, round=20.
 | `crdt` | Update messages | 50 | 50 | 50 | 50 | 1× |  |
 | `crdt` | Update bytes | 4.98 KiB | 4.98 KiB | 1.5 KiB | 1.5 KiB | 3.32× | Yjs |
 | `crdt` | Bytes on the wire | 9.96 KiB | 9.96 KiB | 3 KiB | 3 KiB | 3.32× | Yjs |
-| `crdt` | Measured time | 3.44 ms | 4 ms | 7.63 ms | 9.42 ms | 0.45× | Loro |
-| `crdt` | Operation p50 | 45.9 µs | 48.2 µs | 132 µs | 136 µs | 0.347× | Loro |
-| `crdt` | Operation p95 | 75.3 µs | 82.1 µs | 169 µs | 240 µs | 0.447× | Loro |
-| `crdt` | Delivery p50 | 19.3 µs | 20.7 µs | 15 µs | 15.7 µs | 1.29× | Yjs |
-| `crdt` | Delivery p95 | 29.7 µs | 40.3 µs | 19.9 µs | 24.4 µs | 1.49× | Yjs |
+| `crdt` | Measured time | 3.96 ms | 4.07 ms | 8.85 ms | 8.88 ms | 0.448× | Loro |
+| `crdt` | Operation p50 | 52.2 µs | 53.4 µs | 157 µs | 158 µs | 0.332× | Loro |
+| `crdt` | Operation p95 | 78.9 µs | 82 µs | 185 µs | 200 µs | 0.427× | Loro |
+| `crdt` | Delivery p50 | 22 µs | 22.8 µs | 15.5 µs | 15.7 µs | 1.42× | Yjs |
+| `crdt` | Delivery p95 | 34.5 µs | 37.9 µs | 19.1 µs | 21 µs | 1.81× | Yjs |
 | `notebook` | Update messages | 50 | 50 | 50 | 50 | 1× |  |
 | `notebook` | Update bytes | 4.98 KiB | 4.98 KiB | 1.5 KiB | 1.5 KiB | 3.31× | Yjs |
 | `notebook` | Bytes on the wire | 9.96 KiB | 9.96 KiB | 3.01 KiB | 3.01 KiB | 3.31× | Yjs |
-| `notebook` | Measured time | 4.32 ms | 4.58 ms | 7.74 ms | 8.7 ms | 0.559× | Loro |
-| `notebook` | Operation p50 | 62.5 µs | 66 µs | 134 µs | 140 µs | 0.467× | Loro |
-| `notebook` | Operation p95 | 82.8 µs | 99.5 µs | 165 µs | 246 µs | 0.502× | Loro |
-| `notebook` | Delivery p50 | 19.5 µs | 20.4 µs | 15.5 µs | 17.1 µs | 1.26× |  |
-| `notebook` | Delivery p95 | 34.7 µs | 38.2 µs | 27.8 µs | 35.9 µs | 1.25× |  |
+| `notebook` | Measured time | 5.03 ms | 5.11 ms | 8.95 ms | 9.14 ms | 0.562× | Loro |
+| `notebook` | Operation p50 | 70.5 µs | 70.9 µs | 156 µs | 157 µs | 0.453× | Loro |
+| `notebook` | Operation p95 | 99.9 µs | 101 µs | 180 µs | 193 µs | 0.555× | Loro |
+| `notebook` | Delivery p50 | 22.8 µs | 23.3 µs | 16.7 µs | 17.4 µs | 1.37× | Yjs |
+| `notebook` | Delivery p95 | 41 µs | 45.8 µs | 23.4 µs | 33 µs | 1.75× | Yjs |
 | `wire` | Update messages | 50 | 50 | 50 | 50 | 1× |  |
 | `wire` | Update bytes | 5.03 KiB | 5.03 KiB | 1.65 KiB | 1.65 KiB | 3.05× | Yjs |
 | `wire` | Bytes on the wire | 10.1 KiB | 10.1 KiB | 4.95 KiB | 4.95 KiB | 2.03× | Yjs |
-| `wire` | Measured time | 14.4 ms | 15.2 ms | 25.1 ms | 28.6 ms | 0.574× | Loro |
-| `wire` | Operation p50 | 73.3 µs | 76.4 µs | 142 µs | 147 µs | 0.518× | Loro |
-| `wire` | Operation p95 | 98.5 µs | 110 µs | 194 µs | 220 µs | 0.506× | Loro |
-| `wire` | Delivery p50 | 195 µs | 207 µs | 351 µs | 367 µs | 0.555× | Loro |
-| `wire` | Delivery p95 | 291 µs | 310 µs | 428 µs | 543 µs | 0.68× | Loro |
+| `wire` | Measured time | 19.1 ms | 19.3 ms | 29.7 ms | 30 ms | 0.642× | Loro |
+| `wire` | Operation p50 | 85.4 µs | 86.5 µs | 168 µs | 169 µs | 0.509× | Loro |
+| `wire` | Operation p95 | 114 µs | 136 µs | 199 µs | 214 µs | 0.571× | Loro |
+| `wire` | Delivery p50 | 274 µs | 286 µs | 409 µs | 413 µs | 0.671× | Loro |
+| `wire` | Delivery p95 | 355 µs | 374 µs | 488 µs | 503 µs | 0.728× | Loro |
 
 ## Bulk paste
 
@@ -162,20 +162,20 @@ Scenario `bulk-paste`.
 
 | Level | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
-| `crdt` | Operation p50 | 59 µs | 60.7 µs | 28.3 µs | 28.6 µs | 2.08× | Yjs |
-| `crdt` | Operation p95 | 95.1 µs | 102 µs | 34.8 µs | 38.8 µs | 2.73× | Yjs |
+| `crdt` | Operation p50 | 73.6 µs | 75.6 µs | 36.5 µs | 38.9 µs | 2.02× | Yjs |
+| `crdt` | Operation p95 | 98.3 µs | 103 µs | 43.6 µs | 66.6 µs | 2.25× | Yjs |
 | `crdt` | Update bytes per edit | 4.97 KiB | 4.97 KiB | 4.9 KiB | 4.9 KiB | 1.01× |  |
-| `crdt` | Delivery p50 | 77.9 µs | 82.8 µs | 37 µs | 38.2 µs | 2.11× | Yjs |
+| `crdt` | Delivery p50 | 92.6 µs | 93.8 µs | 50.6 µs | 52.9 µs | 1.83× | Yjs |
 | `crdt` | Document growth | 197 KiB | 197 KiB | 98 KiB | 98 KiB | 2.01× | Yjs |
-| `notebook` | Operation p50 | 62 µs | 70.9 µs | 29.5 µs | 31 µs | 2.1× | Yjs |
-| `notebook` | Operation p95 | 104 µs | 156 µs | 35.3 µs | 43.8 µs | 2.96× | Yjs |
+| `notebook` | Operation p50 | 74.2 µs | 81.1 µs | 36.8 µs | 38.4 µs | 2.02× | Yjs |
+| `notebook` | Operation p95 | 96.4 µs | 136 µs | 45.3 µs | 49.6 µs | 2.13× | Yjs |
 | `notebook` | Update bytes per edit | 4.97 KiB | 4.97 KiB | 4.9 KiB | 4.9 KiB | 1.01× |  |
-| `notebook` | Delivery p50 | 76.7 µs | 78.2 µs | 38.3 µs | 40.4 µs | 2× | Yjs |
+| `notebook` | Delivery p50 | 91.6 µs | 95.1 µs | 51.6 µs | 52.8 µs | 1.78× | Yjs |
 | `notebook` | Document growth | 197 KiB | 197 KiB | 98 KiB | 98 KiB | 2.01× | Yjs |
-| `wire` | Operation p50 | 80.3 µs | 83.9 µs | 35.4 µs | 35.9 µs | 2.27× | Yjs |
-| `wire` | Operation p95 | 93.9 µs | 124 µs | 39.7 µs | 45.1 µs | 2.37× | Yjs |
+| `wire` | Operation p50 | 82.1 µs | 87 µs | 41.5 µs | 43.3 µs | 1.98× | Yjs |
+| `wire` | Operation p95 | 101 µs | 113 µs | 48.3 µs | 53.1 µs | 2.09× | Yjs |
 | `wire` | Update bytes per edit | 4.97 KiB | 4.97 KiB | 4.9 KiB | 4.9 KiB | 1.01× |  |
-| `wire` | Delivery p50 | 347 µs | 405 µs | 478 µs | 511 µs | 0.726× | Loro |
+| `wire` | Delivery p50 | 424 µs | 431 µs | 548 µs | 554 µs | 0.773× | Loro |
 | `wire` | Document growth | 197 KiB | 197 KiB | 98 KiB | 98 KiB | 2.01× | Yjs |
 
 ## Insert cells
@@ -186,23 +186,23 @@ Scenario `cell-operations` with delete=0, insert=1, move=0, ops=300.
 
 | Level | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
-| `crdt` | Operation p50 | 30.2 µs | 31.7 µs | 21.1 µs | 22.2 µs | 1.43× | Yjs |
-| `crdt` | Operation p95 | 55.4 µs | 67.4 µs | 26 µs | 28.7 µs | 2.13× | Yjs |
+| `crdt` | Operation p50 | 43.8 µs | 57.9 µs | 22.5 µs | 22.9 µs | 1.95× | Yjs |
+| `crdt` | Operation p95 | 75.3 µs | 120 µs | 31.2 µs | 36.9 µs | 2.41× | Yjs |
 | `crdt` | Update bytes per edit | 173 B | 173 B | 86.6 B | 86.6 B | 2× | Yjs |
-| `crdt` | Delivery p50 | 42 µs | 44.7 µs | 16.3 µs | 16.8 µs | 2.58× | Yjs |
-| `crdt` | Delivery p95 | 80.2 µs | 83.2 µs | 23.4 µs | 25.7 µs | 3.43× | Yjs |
+| `crdt` | Delivery p50 | 55.8 µs | 72.5 µs | 17.1 µs | 17.4 µs | 3.26× | Yjs |
+| `crdt` | Delivery p95 | 98.9 µs | 160 µs | 25.2 µs | 32.7 µs | 3.92× | Yjs |
 | `crdt` | Document growth | 41.2 KiB | 41.2 KiB | 23.6 KiB | 23.6 KiB | 1.75× | Yjs |
-| `notebook` | Operation p50 | 46.2 µs | 48.2 µs | 40.8 µs | 42.7 µs | 1.13× | Yjs |
-| `notebook` | Operation p95 | 80.3 µs | 93.8 µs | 63.8 µs | 68 µs | 1.26× | Yjs |
+| `notebook` | Operation p50 | 58.4 µs | 59.9 µs | 41.3 µs | 41.8 µs | 1.41× | Yjs |
+| `notebook` | Operation p95 | 103 µs | 109 µs | 66 µs | 70.4 µs | 1.56× | Yjs |
 | `notebook` | Update bytes per edit | 267 B | 267 B | 175 B | 175 B | 1.53× | Yjs |
-| `notebook` | Delivery p50 | 39.8 µs | 41.8 µs | 24.3 µs | 25.6 µs | 1.64× | Yjs |
-| `notebook` | Delivery p95 | 72.5 µs | 85.1 µs | 50.6 µs | 61.9 µs | 1.43× | Yjs |
+| `notebook` | Delivery p50 | 45.7 µs | 46 µs | 24.6 µs | 25.2 µs | 1.86× | Yjs |
+| `notebook` | Delivery p95 | 92.5 µs | 108 µs | 45.6 µs | 65.2 µs | 2.03× | Yjs |
 | `notebook` | Document growth | 54.5 KiB | 54.5 KiB | 49.4 KiB | 49.4 KiB | 1.1× |  |
-| `wire` | Operation p50 | 78 µs | 79.1 µs | 67.8 µs | 69.7 µs | 1.15× | Yjs |
-| `wire` | Operation p95 | 123 µs | 143 µs | 102 µs | 110 µs | 1.21× |  |
+| `wire` | Operation p50 | 84.2 µs | 85.5 µs | 67.7 µs | 68 µs | 1.24× | Yjs |
+| `wire` | Operation p95 | 128 µs | 130 µs | 97.4 µs | 103 µs | 1.31× | Yjs |
 | `wire` | Update bytes per edit | 268 B | 268 B | 179 B | 179 B | 1.5× | Yjs |
-| `wire` | Delivery p50 | 274 µs | 280 µs | 430 µs | 443 µs | 0.638× | Loro |
-| `wire` | Delivery p95 | 382 µs | 389 µs | 553 µs | 568 µs | 0.691× | Loro |
+| `wire` | Delivery p50 | 336 µs | 337 µs | 448 µs | 457 µs | 0.749× | Loro |
+| `wire` | Delivery p95 | 407 µs | 437 µs | 568 µs | 578 µs | 0.716× | Loro |
 | `wire` | Document growth | 54.2 KiB | 54.2 KiB | 49.4 KiB | 49.4 KiB | 1.1× |  |
 
 ## Delete cells
@@ -213,23 +213,23 @@ Scenario `cell-operations` with cells=350, delete=1, insert=0, move=0, ops=300.
 
 | Level | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
-| `crdt` | Operation p50 | 13.5 µs | 18.5 µs | 8.2 µs | 9.1 µs | 1.65× | Yjs |
-| `crdt` | Operation p95 | 16.3 µs | 22.1 µs | 9.8 µs | 11.3 µs | 1.66× | Yjs |
+| `crdt` | Operation p50 | 15.1 µs | 21.3 µs | 9.1 µs | 9.5 µs | 1.66× | Yjs |
+| `crdt` | Operation p95 | 21.4 µs | 26.4 µs | 10.6 µs | 10.7 µs | 2.02× | Yjs |
 | `crdt` | Update bytes per edit | 101 B | 101 B | 7.54 B | 7.54 B | 13.4× | Yjs |
-| `crdt` | Delivery p50 | 26.8 µs | 39.3 µs | 13.8 µs | 15.8 µs | 1.94× | Yjs |
-| `crdt` | Delivery p95 | 32.8 µs | 46.5 µs | 16.8 µs | 18.9 µs | 1.95× | Yjs |
+| `crdt` | Delivery p50 | 30.8 µs | 44 µs | 15 µs | 15.8 µs | 2.05× | Yjs |
+| `crdt` | Delivery p95 | 41.7 µs | 52.9 µs | 17.5 µs | 18.5 µs | 2.38× | Yjs |
 | `crdt` | Document growth | -121 B | -121 B | -4.54e+04 B | -4.54e+04 B | 0.00267× | Yjs |
-| `notebook` | Operation p50 | 14.5 µs | 14.8 µs | 8.8 µs | 9.7 µs | 1.65× | Yjs |
-| `notebook` | Operation p95 | 17.6 µs | 19 µs | 10.9 µs | 13.4 µs | 1.61× | Yjs |
+| `notebook` | Operation p50 | 15.7 µs | 15.9 µs | 9.1 µs | 9.4 µs | 1.73× | Yjs |
+| `notebook` | Operation p95 | 21.1 µs | 23.6 µs | 11.1 µs | 11.3 µs | 1.9× | Yjs |
 | `notebook` | Update bytes per edit | 111 B | 111 B | 7.56 B | 7.56 B | 14.6× | Yjs |
-| `notebook` | Delivery p50 | 18 µs | 18.5 µs | 15.7 µs | 16.6 µs | 1.15× |  |
-| `notebook` | Delivery p95 | 23.7 µs | 24.6 µs | 18.4 µs | 23.1 µs | 1.29× |  |
+| `notebook` | Delivery p50 | 18.3 µs | 19 µs | 15.2 µs | 15.6 µs | 1.2× | Yjs |
+| `notebook` | Delivery p95 | 26.1 µs | 27.2 µs | 17.9 µs | 19.1 µs | 1.46× | Yjs |
 | `notebook` | Document growth | 1.6 KiB | 1.6 KiB | 191 B | 191 B | 8.59× | Yjs |
-| `wire` | Operation p50 | 21.8 µs | 23.8 µs | 15.4 µs | 16.2 µs | 1.42× | Yjs |
-| `wire` | Operation p95 | 32 µs | 37.8 µs | 19.9 µs | 34.5 µs | 1.61× |  |
+| `wire` | Operation p50 | 31.6 µs | 32.7 µs | 14.5 µs | 15 µs | 2.18× | Yjs |
+| `wire` | Operation p95 | 40.3 µs | 42.1 µs | 18.6 µs | 20.6 µs | 2.17× | Yjs |
 | `wire` | Update bytes per edit | 112 B | 112 B | 10.6 B | 10.6 B | 10.6× | Yjs |
-| `wire` | Delivery p50 | 188 µs | 195 µs | 454 µs | 465 µs | 0.413× | Loro |
-| `wire` | Delivery p95 | 255 µs | 294 µs | 548 µs | 620 µs | 0.466× | Loro |
+| `wire` | Delivery p50 | 257 µs | 259 µs | 433 µs | 436 µs | 0.594× | Loro |
+| `wire` | Delivery p95 | 327 µs | 336 µs | 505 µs | 532 µs | 0.648× | Loro |
 | `wire` | Document growth | 1.62 KiB | 1.62 KiB | 191 B | 191 B | 8.71× | Yjs |
 
 ## Move cells
@@ -240,23 +240,23 @@ Scenario `cell-operations` with delete=0, insert=0, move=1, ops=300.
 
 | Level | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
-| `crdt` | Operation p50 | 11.9 µs | 12.2 µs | 41.4 µs | 42.4 µs | 0.287× | Loro |
-| `crdt` | Operation p95 | 14.9 µs | 16.7 µs | 53.9 µs | 61.4 µs | 0.276× | Loro |
+| `crdt` | Operation p50 | 14.9 µs | 15.3 µs | 42.8 µs | 43.3 µs | 0.348× | Loro |
+| `crdt` | Operation p95 | 20.7 µs | 21.9 µs | 51.6 µs | 69.9 µs | 0.401× | Loro |
 | `crdt` | Update bytes per edit | 88.2 B | 88.2 B | 174 B | 174 B | 0.506× | Loro |
-| `crdt` | Delivery p50 | 39.2 µs | 41.5 µs | 21.8 µs | 22.6 µs | 1.8× | Yjs |
-| `crdt` | Delivery p95 | 53.9 µs | 59.6 µs | 25.1 µs | 25.4 µs | 2.15× | Yjs |
+| `crdt` | Delivery p50 | 51.3 µs | 52.3 µs | 22.1 µs | 22.4 µs | 2.32× | Yjs |
+| `crdt` | Delivery p95 | 75.8 µs | 79.4 µs | 27.6 µs | 34.3 µs | 2.75× | Yjs |
 | `crdt` | Document growth | 1.67 KiB | 1.67 KiB | 3.49 KiB | 3.49 KiB | 0.477× | Loro |
-| `notebook` | Operation p50 | 17.1 µs | 17.4 µs | 93.6 µs | 95.9 µs | 0.183× | Loro |
-| `notebook` | Operation p95 | 20.6 µs | 26.2 µs | 134 µs | 150 µs | 0.154× | Loro |
+| `notebook` | Operation p50 | 18.2 µs | 18.8 µs | 104 µs | 106 µs | 0.175× | Loro |
+| `notebook` | Operation p95 | 23.7 µs | 27.1 µs | 156 µs | 160 µs | 0.152× | Loro |
 | `notebook` | Update bytes per edit | 106 B | 106 B | 265 B | 265 B | 0.399× | Loro |
-| `notebook` | Delivery p50 | 17.9 µs | 18.9 µs | 30.4 µs | 31.2 µs | 0.589× | Loro |
-| `notebook` | Delivery p95 | 21.9 µs | 28.4 µs | 55.2 µs | 69.3 µs | 0.397× | Loro |
+| `notebook` | Delivery p50 | 18.2 µs | 19.1 µs | 31.7 µs | 32.4 µs | 0.574× | Loro |
+| `notebook` | Delivery p95 | 24.8 µs | 26.8 µs | 63.3 µs | 71.6 µs | 0.392× | Loro |
 | `notebook` | Document growth | 2.65 KiB | 2.65 KiB | 74.2 KiB | 74.2 KiB | 0.0357× | Loro |
-| `wire` | Operation p50 | 26.7 µs | 27.4 µs | 139 µs | 141 µs | 0.192× | Loro |
-| `wire` | Operation p95 | 39.1 µs | 41.5 µs | 196 µs | 199 µs | 0.199× | Loro |
+| `wire` | Operation p50 | 36.6 µs | 37.6 µs | 141 µs | 142 µs | 0.26× | Loro |
+| `wire` | Operation p95 | 46 µs | 49.5 µs | 190 µs | 194 µs | 0.243× | Loro |
 | `wire` | Update bytes per edit | 107 B | 107 B | 269 B | 269 B | 0.396× | Loro |
-| `wire` | Delivery p50 | 193 µs | 195 µs | 492 µs | 500 µs | 0.391× | Loro |
-| `wire` | Delivery p95 | 270 µs | 288 µs | 621 µs | 634 µs | 0.435× | Loro |
+| `wire` | Delivery p50 | 259 µs | 265 µs | 492 µs | 493 µs | 0.525× | Loro |
+| `wire` | Delivery p95 | 330 µs | 360 µs | 593 µs | 612 µs | 0.557× | Loro |
 | `wire` | Document growth | 2.64 KiB | 2.64 KiB | 74.2 KiB | 74.2 KiB | 0.0355× | Loro |
 
 ## Streamed output, one update per chunk
@@ -270,27 +270,27 @@ Scenario `output-streaming` with ops=1000.
 | `crdt` | Update messages | 1,000 | 1,000 | 1,000 | 1,000 | 1× |  |
 | `crdt` | Update bytes | 122 KiB | 122 KiB | 51 KiB | 51 KiB | 2.39× | Yjs |
 | `crdt` | Bytes on the wire | 244 KiB | 244 KiB | 102 KiB | 102 KiB | 2.39× | Yjs |
-| `crdt` | Measured time | 47.9 ms | 49.9 ms | 115 ms | 117 ms | 0.417× | Loro |
-| `crdt` | Operation p50 | 17.2 µs | 17.7 µs | 49.4 µs | 50.8 µs | 0.348× | Loro |
-| `crdt` | Operation p95 | 28.3 µs | 36.3 µs | 73.7 µs | 76.2 µs | 0.384× | Loro |
-| `crdt` | Delivery p50 | 26.7 µs | 27.3 µs | 64.5 µs | 66.6 µs | 0.414× | Loro |
-| `crdt` | Delivery p95 | 49 µs | 56.5 µs | 112 µs | 116 µs | 0.439× | Loro |
+| `crdt` | Measured time | 50.8 ms | 52 ms | 150 ms | 157 ms | 0.339× | Loro |
+| `crdt` | Operation p50 | 19 µs | 19.3 µs | 62.2 µs | 62.5 µs | 0.305× | Loro |
+| `crdt` | Operation p95 | 30.7 µs | 31.5 µs | 95.3 µs | 142 µs | 0.322× | Loro |
+| `crdt` | Delivery p50 | 27.3 µs | 27.5 µs | 85.6 µs | 86.6 µs | 0.319× | Loro |
+| `crdt` | Delivery p95 | 50.5 µs | 51.2 µs | 150 µs | 207 µs | 0.336× | Loro |
 | `notebook` | Update messages | 1,000 | 1,000 | 1,000 | 1,000 | 1× |  |
 | `notebook` | Update bytes | 122 KiB | 122 KiB | 51 KiB | 51 KiB | 2.39× | Yjs |
 | `notebook` | Bytes on the wire | 244 KiB | 244 KiB | 102 KiB | 102 KiB | 2.39× | Yjs |
-| `notebook` | Measured time | 50 ms | 52.6 ms | 120 ms | 124 ms | 0.417× | Loro |
-| `notebook` | Operation p50 | 19.9 µs | 22 µs | 55 µs | 55.7 µs | 0.362× | Loro |
-| `notebook` | Operation p95 | 31.5 µs | 31.8 µs | 79.6 µs | 88.3 µs | 0.396× | Loro |
-| `notebook` | Delivery p50 | 26 µs | 28.3 µs | 65.9 µs | 67.2 µs | 0.395× | Loro |
-| `notebook` | Delivery p95 | 47.8 µs | 48.9 µs | 115 µs | 118 µs | 0.417× | Loro |
+| `notebook` | Measured time | 57.1 ms | 58.9 ms | 157 ms | 159 ms | 0.363× | Loro |
+| `notebook` | Operation p50 | 23.6 µs | 24.1 µs | 69 µs | 69.9 µs | 0.342× | Loro |
+| `notebook` | Operation p95 | 35.9 µs | 39.7 µs | 102 µs | 103 µs | 0.351× | Loro |
+| `notebook` | Delivery p50 | 28.9 µs | 29.3 µs | 88.2 µs | 88.6 µs | 0.328× | Loro |
+| `notebook` | Delivery p95 | 51.7 µs | 52.6 µs | 153 µs | 155 µs | 0.338× | Loro |
 | `wire` | Update messages | 1,000 | 1,000 | 1,000 | 1,000 | 1× |  |
 | `wire` | Update bytes | 123 KiB | 123 KiB | 54 KiB | 54 KiB | 2.28× | Yjs |
 | `wire` | Bytes on the wire | 246 KiB | 246 KiB | 162 KiB | 162 KiB | 1.52× | Yjs |
-| `wire` | Measured time | 246 ms | 249 ms | 474 ms | 479 ms | 0.519× | Loro |
-| `wire` | Operation p50 | 31.1 µs | 34.2 µs | 68 µs | 68.3 µs | 0.457× | Loro |
-| `wire` | Operation p95 | 50.7 µs | 53.4 µs | 103 µs | 108 µs | 0.491× | Loro |
-| `wire` | Delivery p50 | 201 µs | 202 µs | 399 µs | 401 µs | 0.504× | Loro |
-| `wire` | Delivery p95 | 280 µs | 294 µs | 515 µs | 517 µs | 0.544× | Loro |
+| `wire` | Measured time | 332 ms | 343 ms | 566 ms | 567 ms | 0.586× | Loro |
+| `wire` | Operation p50 | 44.1 µs | 47.1 µs | 84.4 µs | 86 µs | 0.523× | Loro |
+| `wire` | Operation p95 | 58.3 µs | 65.7 µs | 121 µs | 131 µs | 0.483× | Loro |
+| `wire` | Delivery p50 | 274 µs | 282 µs | 479 µs | 482 µs | 0.573× | Loro |
+| `wire` | Delivery p95 | 340 µs | 361 µs | 579 µs | 582 µs | 0.588× | Loro |
 
 ## Streamed output, coalesced
 
@@ -303,18 +303,18 @@ Scenario `output-streaming` with batch=500, ops=1000, round=500.
 | `crdt` | Update messages | 2 | 2 | 2 | 2 | 1× |  |
 | `crdt` | Update bytes | 39.5 KiB | 39.5 KiB | 39.1 KiB | 39.1 KiB | 1.01× |  |
 | `crdt` | Bytes on the wire | 79.1 KiB | 79.1 KiB | 78.2 KiB | 78.2 KiB | 1.01× |  |
-| `crdt` | Measured time | 3.34 ms | 3.51 ms | 21.8 ms | 23.1 ms | 0.153× | Loro |
-| `crdt` | Delivery p50 | 233 µs | 274 µs | 107 µs | 154 µs | 2.18× | Yjs |
+| `crdt` | Measured time | 3.59 ms | 3.62 ms | 23.8 ms | 24.4 ms | 0.151× | Loro |
+| `crdt` | Delivery p50 | 238 µs | 262 µs | 133 µs | 136 µs | 1.79× | Yjs |
 | `notebook` | Update messages | 2 | 2 | 2 | 2 | 1× |  |
 | `notebook` | Update bytes | 39.6 KiB | 39.6 KiB | 39.2 KiB | 39.2 KiB | 1.01× |  |
 | `notebook` | Bytes on the wire | 79.2 KiB | 79.2 KiB | 78.3 KiB | 78.3 KiB | 1.01× |  |
-| `notebook` | Measured time | 5.68 ms | 5.94 ms | 24.2 ms | 24.8 ms | 0.234× | Loro |
-| `notebook` | Delivery p50 | 235 µs | 290 µs | 125 µs | 148 µs | 1.88× | Yjs |
+| `notebook` | Measured time | 6.05 ms | 6.42 ms | 27.6 ms | 27.7 ms | 0.219× | Loro |
+| `notebook` | Delivery p50 | 255 µs | 300 µs | 157 µs | 189 µs | 1.63× | Yjs |
 | `wire` | Update messages | 2 | 2 | 2 | 2 | 1× |  |
 | `wire` | Update bytes | 39.6 KiB | 39.6 KiB | 39.2 KiB | 39.2 KiB | 1.01× |  |
 | `wire` | Bytes on the wire | 79.2 KiB | 79.2 KiB | 117 KiB | 117 KiB | 0.674× | Loro |
-| `wire` | Measured time | 6.47 ms | 7.1 ms | 26.3 ms | 26.6 ms | 0.246× | Loro |
-| `wire` | Delivery p50 | 709 µs | 730 µs | 786 µs | 871 µs | 0.902× |  |
+| `wire` | Measured time | 7 ms | 7.03 ms | 28.9 ms | 33.5 ms | 0.243× | Loro |
+| `wire` | Delivery p50 | 716 µs | 736 µs | 870 µs | 895 µs | 0.822× | Loro |
 
 ## Long streamed output, one update per chunk
 
@@ -327,27 +327,27 @@ Scenario `output-streaming` with ops=10000.
 | `crdt` | Update messages | 10,000 | 10,000 | 10,000 | 10,000 | 1× |  |
 | `crdt` | Update bytes | 1.2 MiB | 1.2 MiB | 517 KiB | 517 KiB | 2.38× | Yjs |
 | `crdt` | Bytes on the wire | 2.4 MiB | 2.4 MiB | 1.01 MiB | 1.01 MiB | 2.38× | Yjs |
-| `crdt` | Measured time | 1.86 s | 1.89 s | 8.32 s | 8.39 s | 0.224× | Loro |
-| `crdt` | Operation p50 | 56.7 µs | 57.7 µs | 288 µs | 294 µs | 0.197× | Loro |
-| `crdt` | Operation p95 | 138 µs | 141 µs | 534 µs | 546 µs | 0.257× | Loro |
-| `crdt` | Delivery p50 | 104 µs | 108 µs | 536 µs | 551 µs | 0.195× | Loro |
-| `crdt` | Delivery p95 | 265 µs | 271 µs | 1.02 ms | 1.05 ms | 0.259× | Loro |
+| `crdt` | Measured time | 2.12 s | 2.13 s | 11 s | 11 s | 0.194× | Loro |
+| `crdt` | Operation p50 | 67 µs | 67.7 µs | 378 µs | 381 µs | 0.177× | Loro |
+| `crdt` | Operation p95 | 154 µs | 155 µs | 707 µs | 709 µs | 0.219× | Loro |
+| `crdt` | Delivery p50 | 121 µs | 121 µs | 714 µs | 717 µs | 0.169× | Loro |
+| `crdt` | Delivery p95 | 294 µs | 295 µs | 1.35 ms | 1.35 ms | 0.218× | Loro |
 | `notebook` | Update messages | 10,000 | 10,000 | 10,000 | 10,000 | 1× |  |
 | `notebook` | Update bytes | 1.2 MiB | 1.2 MiB | 517 KiB | 517 KiB | 2.38× | Yjs |
 | `notebook` | Bytes on the wire | 2.4 MiB | 2.4 MiB | 1.01 MiB | 1.01 MiB | 2.38× | Yjs |
-| `notebook` | Measured time | 1.9 s | 1.92 s | 8.7 s | 9.4 s | 0.218× | Loro |
-| `notebook` | Operation p50 | 60 µs | 61.5 µs | 297 µs | 312 µs | 0.202× | Loro |
-| `notebook` | Operation p95 | 142 µs | 144 µs | 557 µs | 610 µs | 0.255× | Loro |
-| `notebook` | Delivery p50 | 104 µs | 108 µs | 546 µs | 574 µs | 0.19× | Loro |
-| `notebook` | Delivery p95 | 264 µs | 267 µs | 1.06 ms | 1.15 ms | 0.25× | Loro |
+| `notebook` | Measured time | 2.2 s | 2.22 s | 11.3 s | 11.8 s | 0.195× | Loro |
+| `notebook` | Operation p50 | 72.3 µs | 73.6 µs | 382 µs | 393 µs | 0.189× | Loro |
+| `notebook` | Operation p95 | 162 µs | 163 µs | 726 µs | 751 µs | 0.223× | Loro |
+| `notebook` | Delivery p50 | 122 µs | 123 µs | 709 µs | 734 µs | 0.171× | Loro |
+| `notebook` | Delivery p95 | 297 µs | 299 µs | 1.38 ms | 1.42 ms | 0.214× | Loro |
 | `wire` | Update messages | 10,000 | 10,000 | 10,000 | 10,000 | 1× |  |
 | `wire` | Update bytes | 1.21 MiB | 1.21 MiB | 546 KiB | 546 KiB | 2.27× | Yjs |
 | `wire` | Bytes on the wire | 2.42 MiB | 2.42 MiB | 1.6 MiB | 1.6 MiB | 1.51× | Yjs |
-| `wire` | Measured time | 4.16 s | 4.17 s | 12.5 s | 13.5 s | 0.332× | Loro |
-| `wire` | Operation p50 | 79 µs | 79.4 µs | 308 µs | 326 µs | 0.256× | Loro |
-| `wire` | Operation p95 | 167 µs | 170 µs | 563 µs | 595 µs | 0.296× | Loro |
-| `wire` | Delivery p50 | 308 µs | 310 µs | 932 µs | 1 ms | 0.331× | Loro |
-| `wire` | Delivery p95 | 515 µs | 522 µs | 1.49 ms | 1.64 ms | 0.346× | Loro |
+| `wire` | Measured time | 5 s | 5.05 s | 15 s | 15.1 s | 0.334× | Loro |
+| `wire` | Operation p50 | 90.7 µs | 93.7 µs | 387 µs | 390 µs | 0.234× | Loro |
+| `wire` | Operation p95 | 179 µs | 181 µs | 706 µs | 710 µs | 0.253× | Loro |
+| `wire` | Delivery p50 | 383 µs | 385 µs | 1.11 ms | 1.11 ms | 0.346× | Loro |
+| `wire` | Delivery p95 | 577 µs | 580 µs | 1.72 ms | 1.74 ms | 0.335× | Loro |
 
 ## Long streamed output, coalesced
 
@@ -360,18 +360,18 @@ Scenario `output-streaming` with batch=500, ops=10000, round=500.
 | `crdt` | Update messages | 20 | 20 | 20 | 20 | 1× |  |
 | `crdt` | Update bytes | 393 KiB | 393 KiB | 391 KiB | 391 KiB | 1.01× |  |
 | `crdt` | Bytes on the wire | 786 KiB | 786 KiB | 782 KiB | 782 KiB | 1.01× |  |
-| `crdt` | Measured time | 39 ms | 40.8 ms | 236 ms | 248 ms | 0.165× | Loro |
-| `crdt` | Delivery p50 | 416 µs | 446 µs | 628 µs | 677 µs | 0.662× | Loro |
+| `crdt` | Measured time | 40.4 ms | 41.8 ms | 253 ms | 255 ms | 0.16× | Loro |
+| `crdt` | Delivery p50 | 447 µs | 461 µs | 734 µs | 786 µs | 0.609× | Loro |
 | `notebook` | Update messages | 20 | 20 | 20 | 20 | 1× |  |
 | `notebook` | Update bytes | 393 KiB | 393 KiB | 391 KiB | 391 KiB | 1.01× |  |
 | `notebook` | Bytes on the wire | 786 KiB | 786 KiB | 782 KiB | 782 KiB | 1.01× |  |
-| `notebook` | Measured time | 70.5 ms | 73.1 ms | 274 ms | 289 ms | 0.257× | Loro |
-| `notebook` | Delivery p50 | 452 µs | 485 µs | 693 µs | 714 µs | 0.653× | Loro |
+| `notebook` | Measured time | 65.1 ms | 67.6 ms | 285 ms | 290 ms | 0.229× | Loro |
+| `notebook` | Delivery p50 | 437 µs | 458 µs | 784 µs | 798 µs | 0.558× | Loro |
 | `wire` | Update messages | 20 | 20 | 20 | 20 | 1× |  |
 | `wire` | Update bytes | 393 KiB | 393 KiB | 391 KiB | 391 KiB | 1.01× |  |
 | `wire` | Bytes on the wire | 786 KiB | 786 KiB | 1.15 MiB | 1.15 MiB | 0.67× | Loro |
-| `wire` | Measured time | 73.7 ms | 78.1 ms | 306 ms | 346 ms | 0.241× | Loro |
-| `wire` | Delivery p50 | 799 µs | 893 µs | 1.43 ms | 1.53 ms | 0.558× | Loro |
+| `wire` | Measured time | 73.1 ms | 73.8 ms | 300 ms | 303 ms | 0.244× | Loro |
+| `wire` | Delivery p50 | 862 µs | 883 µs | 1.44 ms | 1.48 ms | 0.598× | Loro |
 
 ## Catch-up after an offline period
 
@@ -381,12 +381,12 @@ Scenario `offline-reconnect` with ops=500.
 
 | Level | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
-| `crdt` | Catch-up time | 10.4 ms | 13.6 ms | 1.66 ms | 2.18 ms | 6.28× | Yjs |
+| `crdt` | Catch-up time | 10.8 ms | 11.4 ms | 1.83 ms | 1.83 ms | 5.92× | Yjs |
 | `crdt` | Catch-up bytes | 9.49 KiB | 9.49 KiB | 20.2 KiB | 20.2 KiB | 0.47× | Loro |
 | `crdt` | Document size | 13.7 KiB | 13.7 KiB | 14 KiB | 14 KiB | 0.973× |  |
-| `notebook` | Catch-up time | 10.2 ms | 15.4 ms | 1.65 ms | 2.31 ms | 6.22× | Yjs |
+| `notebook` | Catch-up time | 10.8 ms | 11 ms | 1.84 ms | 1.92 ms | 5.84× | Yjs |
 | `notebook` | Catch-up bytes | 9.49 KiB | 9.49 KiB | 20.2 KiB | 20.2 KiB | 0.47× | Loro |
 | `notebook` | Document size | 14.4 KiB | 14.4 KiB | 14.7 KiB | 14.7 KiB | 0.979× |  |
-| `wire` | Catch-up time | 14.1 ms | 15.6 ms | 4.61 ms | 5.45 ms | 3.06× | Yjs |
+| `wire` | Catch-up time | 13.3 ms | 13.6 ms | 4.41 ms | 5.44 ms | 3.01× | Yjs |
 | `wire` | Catch-up bytes | 9.51 KiB | 9.52 KiB | 24.3 KiB | 24.3 KiB | 0.392× | Loro |
 | `wire` | Document size | 14.7 KiB | 14.7 KiB | 14.7 KiB | 14.7 KiB | 0.999× |  |
