@@ -2,7 +2,7 @@
 
 Loro and Yjs through the same scenarios. N clients are connected to one room server over websockets on localhost and all edit the same notebook at once. After every round of edits the run waits until every client and the server hold the same operations. The first two scenarios are plain load and the next three are the cell operations of the speed suite done by every client at once; the others aim the clients at the same cells, take them offline, slow one down, mix outputs and metadata with the typing, or go on for many rounds.
 
-Measured on 2026-12-28, commit `3675aa0`, CI (GitHub Actions macos26 ARM64).
+Measured on 2026-12-28, commit `262a0ea`, CI (GitHub Actions macos26 ARM64).
 
 ## Environment
 
@@ -10,7 +10,7 @@ Measured on 2026-12-28, commit `3675aa0`, CI (GitHub Actions macos26 ARM64).
 |---|---|
 | Platform | `macos-latest` |
 | Ran on | CI (GitHub Actions macos26 ARM64) |
-| Date, commit | 2026-12-28, commit `3675aa0` |
+| Date, commit | 2026-12-28, commit `262a0ea` |
 | OS | macOS-26.7.3-arm64-arm-64bit-Mach-O |
 | CPU | Apple M1 (Virtual), 3 logical CPUs, arm64 |
 | Memory | 7.0 GiB |
@@ -20,7 +20,7 @@ Measured on 2026-12-28, commit `3675aa0`, CI (GitHub Actions macos26 ARM64).
 | Yjs stack | pycrdt 0.14.13, pycrdt-websocket 0.16.9, jupyter-ydoc 4.2.1 |
 | Transport | websockets 17.4 |
 | Run | full mode, seed 1, 1 warm-up (not counted), 3 repetitions per cell, each cell in its own process |
-| Duration | 3 min 15 s |
+| Duration | 3 min 47 s |
 
 ## How to read
 
@@ -81,38 +81,38 @@ Scenario `concurrent-typing` with ops=10, round=2.
 | Clients | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
 | 2 | Result | correct | | correct | | | |
-| 2 | Measured time | 3.3 ms | 3.31 ms | 3.98 ms | 4.55 ms | 0.83× | Loro |
-| 2 | Throughput | 6,063 ops/s | 6,369 ops/s | 5,030 ops/s | 5,135 ops/s | 1.21× | Loro |
-| 2 | Delivery p50 | 571 µs | 619 µs | 756 µs | 883 µs | 0.755× | Loro |
-| 2 | Delivery p95 | 679 µs | 853 µs | 816 µs | 1.08 ms | 0.832× |  |
-| 2 | Delivery p99 | 679 µs | 853 µs | 816 µs | 1.08 ms | 0.832× |  |
-| 2 | Time to convergence | 571 µs | 679 µs | 801 µs | 806 µs | 0.713× | Loro |
-| 2 | Operation p95 | 22.9 µs | 25 µs | 14.1 µs | 14.9 µs | 1.62× | Yjs |
+| 2 | Measured time | 4.63 ms | 6.54 ms | 4.59 ms | 6.18 ms | 1.01× |  |
+| 2 | Throughput | 4,318 ops/s | 4,811 ops/s | 4,356 ops/s | 5,195 ops/s | 0.991× |  |
+| 2 | Delivery p50 | 823 µs | 1.18 ms | 857 µs | 869 µs | 0.961× |  |
+| 2 | Delivery p95 | 1.3 ms | 1.45 ms | 1.13 ms | 1.68 ms | 1.15× |  |
+| 2 | Delivery p99 | 1.3 ms | 1.45 ms | 1.13 ms | 1.68 ms | 1.15× |  |
+| 2 | Time to convergence | 1.3 ms | 1.45 ms | 855 µs | 869 µs | 1.52× | Yjs |
+| 2 | Operation p95 | 33 µs | 45.6 µs | 13.7 µs | 31.8 µs | 2.41× |  |
 | 2 | Bytes on the wire | 3.53 KiB | 3.53 KiB | 963 B | 963 B | 3.75× | Yjs |
-| 2 | Peak memory | 45.3 MiB | 45.3 MiB | 42.8 MiB | 42.8 MiB | 1.06× |  |
-| 2 | Memory retained | 48 KiB | 64 KiB | 112 KiB | 112 KiB | 0.429× | Loro |
+| 2 | Peak memory | 45.5 MiB | 45.5 MiB | 42.7 MiB | 42.7 MiB | 1.07× |  |
+| 2 | Memory retained | 96 KiB | 96 KiB | 96 KiB | 112 KiB | 1× |  |
 | 10 | Result | correct | | correct | | | |
-| 10 | Measured time | 44.2 ms | 45 ms | 38.8 ms | 38.8 ms | 1.14× |  |
-| 10 | Throughput | 2,262 ops/s | 3,050 ops/s | 2,575 ops/s | 2,585 ops/s | 0.879× |  |
-| 10 | Delivery p50 | 8.88 ms | 9.36 ms | 7.52 ms | 7.54 ms | 1.18× |  |
-| 10 | Delivery p95 | 11 ms | 11.9 ms | 7.87 ms | 7.9 ms | 1.4× |  |
-| 10 | Delivery p99 | 11 ms | 11.9 ms | 7.87 ms | 7.9 ms | 1.4× |  |
-| 10 | Time to convergence | 7.64 ms | 11 ms | 7.29 ms | 7.38 ms | 1.05× |  |
-| 10 | Operation p95 | 26.3 µs | 27.9 µs | 13.7 µs | 14.2 µs | 1.92× | Yjs |
+| 10 | Measured time | 45.2 ms | 54.2 ms | 47.5 ms | 54.1 ms | 0.951× |  |
+| 10 | Throughput | 2,215 ops/s | 3,608 ops/s | 2,107 ops/s | 2,116 ops/s | 1.05× |  |
+| 10 | Delivery p50 | 8.54 ms | 8.68 ms | 8.74 ms | 9.35 ms | 0.977× |  |
+| 10 | Delivery p95 | 9.83 ms | 15.5 ms | 14.1 ms | 15.2 ms | 0.696× |  |
+| 10 | Delivery p99 | 9.83 ms | 15.5 ms | 14.1 ms | 15.2 ms | 0.696× |  |
+| 10 | Time to convergence | 8.17 ms | 8.54 ms | 8.74 ms | 14.1 ms | 0.934× |  |
+| 10 | Operation p95 | 36 µs | 42.7 µs | 31.5 µs | 31.9 µs | 1.14× |  |
 | 10 | Bytes on the wire | 101 KiB | 101 KiB | 17.2 KiB | 17.2 KiB | 5.89× | Yjs |
-| 10 | Peak memory | 50 MiB | 50 MiB | 45.7 MiB | 45.7 MiB | 1.09× |  |
-| 10 | Memory retained | 1.23 MiB | 2.19 MiB | 976 KiB | 1.36 MiB | 1.3× |  |
+| 10 | Peak memory | 50.1 MiB | 50.1 MiB | 46.2 MiB | 46.2 MiB | 1.08× |  |
+| 10 | Memory retained | 1.45 MiB | 2.11 MiB | 1 MiB | 1.41 MiB | 1.45× |  |
 | 50 | Result | correct | | correct | | | |
-| 50 | Measured time | 688 ms | 730 ms | 1.02 s | 1.07 s | 0.676× | Loro |
-| 50 | Throughput | 727 ops/s | 732 ops/s | 491 ops/s | 492 ops/s | 1.48× | Loro |
-| 50 | Delivery p50 | 148 ms | 154 ms | 204 ms | 221 ms | 0.722× | Loro |
-| 50 | Delivery p95 | 154 ms | 163 ms | 223 ms | 227 ms | 0.689× | Loro |
-| 50 | Delivery p99 | 154 ms | 163 ms | 223 ms | 227 ms | 0.689× | Loro |
-| 50 | Time to convergence | 154 ms | 163 ms | 221 ms | 223 ms | 0.695× | Loro |
-| 50 | Operation p95 | 14 µs | 16.2 µs | 40.9 µs | 45.6 µs | 0.342× | Loro |
+| 50 | Measured time | 851 ms | 999 ms | 1.07 s | 1.1 s | 0.798× |  |
+| 50 | Throughput | 587 ops/s | 656 ops/s | 469 ops/s | 526 ops/s | 1.25× |  |
+| 50 | Delivery p50 | 174 ms | 206 ms | 201 ms | 208 ms | 0.865× |  |
+| 50 | Delivery p95 | 218 ms | 236 ms | 233 ms | 269 ms | 0.932× |  |
+| 50 | Delivery p99 | 218 ms | 236 ms | 233 ms | 269 ms | 0.932× |  |
+| 50 | Time to convergence | 218 ms | 220 ms | 201 ms | 233 ms | 1.09× |  |
+| 50 | Operation p95 | 17 µs | 25.7 µs | 30.1 µs | 33.9 µs | 0.565× | Loro |
 | 50 | Bytes on the wire | 2.4 MiB | 2.4 MiB | 385 KiB | 385 KiB | 6.37× | Yjs |
-| 50 | Peak memory | 135 MiB | 135 MiB | 105 MiB | 105 MiB | 1.29× | Yjs |
-| 50 | Memory retained | 29.6 MiB | 35.1 MiB | 19 MiB | 23.8 MiB | 1.55× | Yjs |
+| 50 | Peak memory | 136 MiB | 136 MiB | 105 MiB | 105 MiB | 1.3× | Yjs |
+| 50 | Memory retained | 25.1 MiB | 40 MiB | 19.1 MiB | 23.7 MiB | 1.32× | Yjs |
 
 ## Every client edits across the notebook
 
@@ -123,38 +123,38 @@ Scenario `concurrent-notebook` with inserts=2, ops=10, round=2.
 | Clients | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
 | 2 | Result | correct | | correct | | | |
-| 2 | Measured time | 9.38 ms | 11.6 ms | 11.5 ms | 14.4 ms | 0.813× |  |
-| 2 | Throughput | 2,559 ops/s | 2,573 ops/s | 2,081 ops/s | 2,171 ops/s | 1.23× |  |
-| 2 | Delivery p50 | 1.3 ms | 1.66 ms | 1.82 ms | 2.01 ms | 0.714× | Loro |
-| 2 | Delivery p95 | 2.01 ms | 2.1 ms | 2.01 ms | 3.7 ms | 0.996× |  |
-| 2 | Delivery p99 | 2.01 ms | 2.1 ms | 2.01 ms | 3.7 ms | 0.996× |  |
-| 2 | Time to convergence | 2.01 ms | 2.1 ms | 1.5 ms | 3.7 ms | 1.34× |  |
-| 2 | Operation p95 | 128 µs | 157 µs | 43.7 µs | 56.8 µs | 2.94× | Yjs |
+| 2 | Measured time | 10.2 ms | 10.8 ms | 6.11 ms | 13.8 ms | 1.67× |  |
+| 2 | Throughput | 2,355 ops/s | 5,451 ops/s | 3,930 ops/s | 4,135 ops/s | 0.599× |  |
+| 2 | Delivery p50 | 1.39 ms | 1.5 ms | 859 µs | 2.05 ms | 1.62× |  |
+| 2 | Delivery p95 | 1.86 ms | 2.3 ms | 1.41 ms | 2.56 ms | 1.31× |  |
+| 2 | Delivery p99 | 1.86 ms | 2.3 ms | 1.41 ms | 2.56 ms | 1.31× |  |
+| 2 | Time to convergence | 1.86 ms | 2.3 ms | 1.41 ms | 2.15 ms | 1.31× |  |
+| 2 | Operation p95 | 143 µs | 144 µs | 42.7 µs | 71 µs | 3.34× |  |
 | 2 | Bytes on the wire | 5.66 KiB | 5.66 KiB | 3.04 KiB | 3.04 KiB | 1.86× | Yjs |
-| 2 | Peak memory | 47 MiB | 47 MiB | 44 MiB | 44 MiB | 1.07× |  |
-| 2 | Memory retained | 336 KiB | 336 KiB | 304 KiB | 320 KiB | 1.11× |  |
+| 2 | Peak memory | 47.3 MiB | 47.3 MiB | 43.7 MiB | 43.7 MiB | 1.08× |  |
+| 2 | Memory retained | 320 KiB | 368 KiB | 240 KiB | 320 KiB | 1.33× |  |
 | 10 | Result | correct | | correct | | | |
-| 10 | Measured time | 40.5 ms | 41.9 ms | 68 ms | 84.1 ms | 0.596× | Loro |
-| 10 | Throughput | 2,960 ops/s | 2,979 ops/s | 1,765 ops/s | 2,494 ops/s | 1.68× | Loro |
-| 10 | Delivery p50 | 5.74 ms | 5.93 ms | 8.36 ms | 11.1 ms | 0.686× | Loro |
-| 10 | Delivery p95 | 9.97 ms | 10.1 ms | 18.6 ms | 22 ms | 0.535× |  |
-| 10 | Delivery p99 | 9.97 ms | 10.1 ms | 18.6 ms | 22 ms | 0.535× |  |
-| 10 | Time to convergence | 9.97 ms | 10.1 ms | 8.36 ms | 10.2 ms | 1.19× |  |
-| 10 | Operation p95 | 31.6 µs | 34.1 µs | 30.8 µs | 78.1 µs | 1.03× |  |
+| 10 | Measured time | 65.1 ms | 85.1 ms | 78.3 ms | 91 ms | 0.831× |  |
+| 10 | Throughput | 1,844 ops/s | 2,575 ops/s | 1,533 ops/s | 2,223 ops/s | 1.2× |  |
+| 10 | Delivery p50 | 8.92 ms | 12.6 ms | 8.37 ms | 12.6 ms | 1.07× |  |
+| 10 | Delivery p95 | 15.9 ms | 17.7 ms | 24.1 ms | 24.2 ms | 0.66× |  |
+| 10 | Delivery p99 | 15.9 ms | 17.7 ms | 24.1 ms | 24.2 ms | 0.66× |  |
+| 10 | Time to convergence | 15.9 ms | 16.6 ms | 11 ms | 19.4 ms | 1.45× |  |
+| 10 | Operation p95 | 51.8 µs | 117 µs | 59.3 µs | 79.1 µs | 0.874× |  |
 | 10 | Bytes on the wire | 158 KiB | 158 KiB | 54.5 KiB | 54.5 KiB | 2.89× | Yjs |
-| 10 | Peak memory | 58.4 MiB | 58.4 MiB | 51.3 MiB | 51.3 MiB | 1.14× | Yjs |
-| 10 | Memory retained | 3.7 MiB | 4.39 MiB | 2.38 MiB | 3.05 MiB | 1.56× | Yjs |
+| 10 | Peak memory | 59 MiB | 59 MiB | 51.8 MiB | 51.8 MiB | 1.14× | Yjs |
+| 10 | Memory retained | 3.92 MiB | 4.67 MiB | 2.41 MiB | 3.23 MiB | 1.63× | Yjs |
 | 50 | Result | correct | | correct | | | |
-| 50 | Measured time | 1 s | 1.15 s | 1.24 s | 1.26 s | 0.811× | Loro |
-| 50 | Throughput | 597 ops/s | 617 ops/s | 484 ops/s | 486 ops/s | 1.23× | Loro |
-| 50 | Delivery p50 | 142 ms | 148 ms | 204 ms | 207 ms | 0.693× | Loro |
-| 50 | Delivery p95 | 294 ms | 367 ms | 235 ms | 241 ms | 1.25× | Yjs |
-| 50 | Delivery p99 | 294 ms | 367 ms | 235 ms | 241 ms | 1.25× | Yjs |
-| 50 | Time to convergence | 294 ms | 367 ms | 235 ms | 241 ms | 1.25× | Yjs |
-| 50 | Operation p95 | 31.9 µs | 36.4 µs | 26.8 µs | 38.8 µs | 1.19× |  |
+| 50 | Measured time | 1.33 s | 1.59 s | 1.66 s | 1.99 s | 0.806× |  |
+| 50 | Throughput | 449 ops/s | 467 ops/s | 362 ops/s | 400 ops/s | 1.24× |  |
+| 50 | Delivery p50 | 172 ms | 196 ms | 264 ms | 289 ms | 0.654× | Loro |
+| 50 | Delivery p95 | 419 ms | 551 ms | 316 ms | 450 ms | 1.33× |  |
+| 50 | Delivery p99 | 419 ms | 551 ms | 316 ms | 450 ms | 1.33× |  |
+| 50 | Time to convergence | 419 ms | 551 ms | 304 ms | 311 ms | 1.38× | Yjs |
+| 50 | Operation p95 | 38 µs | 50 µs | 54 µs | 82.4 µs | 0.704× |  |
 | 50 | Bytes on the wire | 3.75 MiB | 3.75 MiB | 1.23 MiB | 1.23 MiB | 3.05× | Yjs |
-| 50 | Peak memory | 264 MiB | 264 MiB | 187 MiB | 187 MiB | 1.41× | Yjs |
-| 50 | Memory retained | 69.5 MiB | 75.6 MiB | 44.4 MiB | 50.7 MiB | 1.57× | Yjs |
+| 50 | Peak memory | 266 MiB | 266 MiB | 187 MiB | 187 MiB | 1.42× | Yjs |
+| 50 | Memory retained | 70.7 MiB | 76.7 MiB | 44.3 MiB | 51 MiB | 1.6× | Yjs |
 
 ## Every client inserts cells
 
@@ -165,38 +165,38 @@ Scenario `concurrent-cells` with cells=50, delete=0, insert=1, move=0, ops=4, ro
 | Clients | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
 | 2 | Result | correct | | correct | | | |
-| 2 | Measured time | 2.6 ms | 2.92 ms | 1.78 ms | 1.83 ms | 1.46× | Yjs |
-| 2 | Throughput | 3,078 ops/s | 3,171 ops/s | 4,499 ops/s | 4,575 ops/s | 0.684× | Yjs |
-| 2 | Delivery p50 | 823 µs | 1.16 ms | 766 µs | 801 µs | 1.07× |  |
-| 2 | Delivery p95 | 1.28 ms | 1.31 ms | 801 µs | 811 µs | 1.6× | Yjs |
-| 2 | Delivery p99 | 1.28 ms | 1.31 ms | 801 µs | 811 µs | 1.6× | Yjs |
-| 2 | Time to convergence | 823 µs | 1.16 ms | 766 µs | 811 µs | 1.07× |  |
-| 2 | Operation p95 | 186 µs | 193 µs | 46.7 µs | 48.2 µs | 3.98× | Yjs |
+| 2 | Measured time | 3.61 ms | 6.69 ms | 1.89 ms | 4.38 ms | 1.91× |  |
+| 2 | Throughput | 2,216 ops/s | 2,430 ops/s | 4,233 ops/s | 4,345 ops/s | 0.523× |  |
+| 2 | Delivery p50 | 1.44 ms | 2.49 ms | 792 µs | 1.67 ms | 1.82× |  |
+| 2 | Delivery p95 | 1.81 ms | 2.99 ms | 853 µs | 2.17 ms | 2.12× |  |
+| 2 | Delivery p99 | 1.81 ms | 2.99 ms | 853 µs | 2.17 ms | 2.12× |  |
+| 2 | Time to convergence | 1.44 ms | 2.49 ms | 792 µs | 1.67 ms | 1.82× |  |
+| 2 | Operation p95 | 204 µs | 415 µs | 58.4 µs | 138 µs | 3.5× | Yjs |
 | 2 | Bytes on the wire | 4.2 KiB | 4.2 KiB | 4.04 KiB | 4.04 KiB | 1.04× |  |
-| 2 | Peak memory | 49.3 MiB | 49.3 MiB | 45.3 MiB | 45.3 MiB | 1.09× |  |
-| 2 | Memory retained | 672 KiB | 672 KiB | 432 KiB | 512 KiB | 1.56× | Yjs |
+| 2 | Peak memory | 49.3 MiB | 49.3 MiB | 45.1 MiB | 45.1 MiB | 1.09× |  |
+| 2 | Memory retained | 656 KiB | 736 KiB | 448 KiB | 448 KiB | 1.46× | Yjs |
 | 10 | Result | correct | | correct | | | |
-| 10 | Measured time | 23 ms | 24.4 ms | 18.1 ms | 18.9 ms | 1.27× | Yjs |
-| 10 | Throughput | 1,737 ops/s | 1,823 ops/s | 2,206 ops/s | 2,234 ops/s | 0.788× | Yjs |
-| 10 | Delivery p50 | 10.3 ms | 10.9 ms | 8.53 ms | 8.89 ms | 1.21× | Yjs |
-| 10 | Delivery p95 | 11.2 ms | 11.9 ms | 8.62 ms | 8.9 ms | 1.3× | Yjs |
-| 10 | Delivery p99 | 11.2 ms | 11.9 ms | 8.62 ms | 8.9 ms | 1.3× | Yjs |
-| 10 | Time to convergence | 10.3 ms | 10.9 ms | 8.62 ms | 8.89 ms | 1.2× | Yjs |
-| 10 | Operation p95 | 49.4 µs | 52.5 µs | 27.3 µs | 57.4 µs | 1.81× |  |
+| 10 | Measured time | 38.2 ms | 40.6 ms | 23.5 ms | 38.1 ms | 1.63× |  |
+| 10 | Throughput | 1,048 ops/s | 1,067 ops/s | 1,704 ops/s | 2,260 ops/s | 0.615× |  |
+| 10 | Delivery p50 | 17 ms | 18.2 ms | 9.81 ms | 17.8 ms | 1.73× |  |
+| 10 | Delivery p95 | 18.9 ms | 20.7 ms | 12.7 ms | 18.6 ms | 1.49× |  |
+| 10 | Delivery p99 | 18.9 ms | 20.7 ms | 12.7 ms | 18.6 ms | 1.49× |  |
+| 10 | Time to convergence | 17 ms | 18.2 ms | 12.7 ms | 18.6 ms | 1.34× |  |
+| 10 | Operation p95 | 116 µs | 213 µs | 35.9 µs | 112 µs | 3.22× |  |
 | 10 | Bytes on the wire | 110 KiB | 110 KiB | 72.7 KiB | 72.7 KiB | 1.51× | Yjs |
-| 10 | Peak memory | 62.7 MiB | 62.7 MiB | 55.5 MiB | 55.5 MiB | 1.13× | Yjs |
-| 10 | Memory retained | 4.53 MiB | 5.41 MiB | 3.39 MiB | 3.94 MiB | 1.34× | Yjs |
+| 10 | Peak memory | 63 MiB | 63 MiB | 55.5 MiB | 55.5 MiB | 1.14× | Yjs |
+| 10 | Memory retained | 4.53 MiB | 5.34 MiB | 3.38 MiB | 3.97 MiB | 1.34× | Yjs |
 | 50 | Result | correct | | correct | | | |
-| 50 | Measured time | 527 ms | 546 ms | 474 ms | 567 ms | 1.11× |  |
-| 50 | Throughput | 379 ops/s | 381 ops/s | 422 ops/s | 423 ops/s | 0.899× |  |
-| 50 | Delivery p50 | 217 ms | 221 ms | 229 ms | 236 ms | 0.947× |  |
-| 50 | Delivery p95 | 303 ms | 318 ms | 239 ms | 323 ms | 1.27× |  |
-| 50 | Delivery p99 | 303 ms | 318 ms | 239 ms | 323 ms | 1.27× |  |
-| 50 | Time to convergence | 303 ms | 318 ms | 239 ms | 323 ms | 1.27× |  |
-| 50 | Operation p95 | 43.1 µs | 60.6 µs | 78.9 µs | 89.8 µs | 0.546× |  |
+| 50 | Measured time | 677 ms | 695 ms | 609 ms | 755 ms | 1.11× |  |
+| 50 | Throughput | 296 ops/s | 310 ops/s | 328 ops/s | 346 ops/s | 0.9× |  |
+| 50 | Delivery p50 | 272 ms | 289 ms | 296 ms | 372 ms | 0.921× |  |
+| 50 | Delivery p95 | 394 ms | 394 ms | 307 ms | 374 ms | 1.28× | Yjs |
+| 50 | Delivery p99 | 394 ms | 394 ms | 307 ms | 374 ms | 1.28× | Yjs |
+| 50 | Time to convergence | 394 ms | 394 ms | 296 ms | 374 ms | 1.33× | Yjs |
+| 50 | Operation p95 | 121 µs | 123 µs | 59.1 µs | 105 µs | 2.05× | Yjs |
 | 50 | Bytes on the wire | 2.67 MiB | 2.67 MiB | 1.65 MiB | 1.65 MiB | 1.62× | Yjs |
-| 50 | Peak memory | 285 MiB | 285 MiB | 206 MiB | 206 MiB | 1.38× | Yjs |
-| 50 | Memory retained | 73.4 MiB | 84.7 MiB | 49.4 MiB | 56.6 MiB | 1.49× | Yjs |
+| 50 | Peak memory | 284 MiB | 284 MiB | 206 MiB | 206 MiB | 1.38× | Yjs |
+| 50 | Memory retained | 73.2 MiB | 84.1 MiB | 49.3 MiB | 56.7 MiB | 1.49× | Yjs |
 
 ## Every client deletes cells
 
@@ -207,38 +207,38 @@ Scenario `concurrent-cells` with cells=450, delete=1, insert=0, move=0, ops=4, r
 | Clients | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
 | 2 | Result | correct | | correct | | | |
-| 2 | Measured time | 4.33 ms | 4.48 ms | 2.02 ms | 2.11 ms | 2.15× | Yjs |
-| 2 | Throughput | 1,847 ops/s | 1,932 ops/s | 3,966 ops/s | 4,103 ops/s | 0.466× | Yjs |
-| 2 | Delivery p50 | 922 µs | 957 µs | 865 µs | 925 µs | 1.07× |  |
-| 2 | Delivery p95 | 3.2 ms | 3.26 ms | 1.1 ms | 1.11 ms | 2.9× | Yjs |
-| 2 | Delivery p99 | 3.2 ms | 3.26 ms | 1.1 ms | 1.11 ms | 2.9× | Yjs |
-| 2 | Time to convergence | 922 µs | 957 µs | 865 µs | 925 µs | 1.07× |  |
-| 2 | Operation p95 | 122 µs | 126 µs | 24.2 µs | 24.3 µs | 5.04× | Yjs |
+| 2 | Measured time | 4.1 ms | 5.61 ms | 3.53 ms | 7.75 ms | 1.16× |  |
+| 2 | Throughput | 1,951 ops/s | 2,204 ops/s | 2,266 ops/s | 5,198 ops/s | 0.861× |  |
+| 2 | Delivery p50 | 849 µs | 1.49 ms | 996 µs | 2.75 ms | 0.852× |  |
+| 2 | Delivery p95 | 3.04 ms | 3.88 ms | 2.45 ms | 4.81 ms | 1.24× |  |
+| 2 | Delivery p99 | 3.04 ms | 3.88 ms | 2.45 ms | 4.81 ms | 1.24× |  |
+| 2 | Time to convergence | 849 µs | 1.49 ms | 996 µs | 2.75 ms | 0.852× |  |
+| 2 | Operation p95 | 128 µs | 128 µs | 22.8 µs | 49.8 µs | 5.61× | Yjs |
 | 2 | Bytes on the wire | 1.82 KiB | 1.82 KiB | 243 B | 243 B | 7.68× | Yjs |
 | 2 | Peak memory | 73.9 MiB | 73.9 MiB | 63.5 MiB | 63.5 MiB | 1.16× | Yjs |
-| 2 | Memory retained | 4.62 MiB | 4.72 MiB | 3.11 MiB | 3.11 MiB | 1.49× | Yjs |
+| 2 | Memory retained | 4.61 MiB | 4.72 MiB | 3.06 MiB | 3.06 MiB | 1.51× | Yjs |
 | 10 | Result | correct | | correct | | | |
-| 10 | Measured time | 36.3 ms | 39.8 ms | 21.1 ms | 22.1 ms | 1.72× | Yjs |
-| 10 | Throughput | 1,102 ops/s | 1,280 ops/s | 1,893 ops/s | 2,043 ops/s | 0.582× | Yjs |
-| 10 | Delivery p50 | 9.2 ms | 16.7 ms | 10.2 ms | 10.8 ms | 0.905× |  |
-| 10 | Delivery p95 | 22.6 ms | 26.4 ms | 10.6 ms | 10.9 ms | 2.13× | Yjs |
-| 10 | Delivery p99 | 22.6 ms | 26.4 ms | 10.6 ms | 10.9 ms | 2.13× | Yjs |
-| 10 | Time to convergence | 9.2 ms | 16.7 ms | 10.2 ms | 10.9 ms | 0.905× |  |
-| 10 | Operation p95 | 19.4 µs | 49.9 µs | 14.2 µs | 20.8 µs | 1.36× |  |
+| 10 | Measured time | 37.9 ms | 41.9 ms | 26.8 ms | 33.7 ms | 1.42× |  |
+| 10 | Throughput | 1,056 ops/s | 1,409 ops/s | 1,495 ops/s | 1,882 ops/s | 0.706× |  |
+| 10 | Delivery p50 | 11.5 ms | 14.9 ms | 11.5 ms | 14.2 ms | 1.01× |  |
+| 10 | Delivery p95 | 22.2 ms | 29.6 ms | 14.7 ms | 19.1 ms | 1.51× | Yjs |
+| 10 | Delivery p99 | 22.2 ms | 29.6 ms | 14.7 ms | 19.1 ms | 1.51× | Yjs |
+| 10 | Time to convergence | 11.5 ms | 14.9 ms | 11.5 ms | 19.1 ms | 1.01× |  |
+| 10 | Operation p95 | 67.2 µs | 67.2 µs | 22.1 µs | 24 µs | 3.04× | Yjs |
 | 10 | Bytes on the wire | 50.7 KiB | 50.7 KiB | 4.42 KiB | 4.42 KiB | 11.5× | Yjs |
-| 10 | Peak memory | 127 MiB | 127 MiB | 105 MiB | 105 MiB | 1.21× | Yjs |
-| 10 | Memory retained | 20.5 MiB | 20.6 MiB | 15.5 MiB | 17.2 MiB | 1.32× | Yjs |
+| 10 | Peak memory | 126 MiB | 126 MiB | 105 MiB | 105 MiB | 1.21× | Yjs |
+| 10 | Memory retained | 20.3 MiB | 20.5 MiB | 15.5 MiB | 17.2 MiB | 1.31× | Yjs |
 | 50 | Result | correct | | correct | | | |
-| 50 | Measured time | 320 ms | 349 ms | 377 ms | 381 ms | 0.849× | Loro |
-| 50 | Throughput | 625 ops/s | 631 ops/s | 531 ops/s | 548 ops/s | 1.18× | Loro |
-| 50 | Delivery p50 | 143 ms | 144 ms | 180 ms | 184 ms | 0.79× | Loro |
-| 50 | Delivery p95 | 175 ms | 204 ms | 191 ms | 199 ms | 0.919× |  |
-| 50 | Delivery p99 | 175 ms | 204 ms | 191 ms | 199 ms | 0.919× |  |
-| 50 | Time to convergence | 143 ms | 144 ms | 180 ms | 184 ms | 0.79× | Loro |
-| 50 | Operation p95 | 29.5 µs | 33.8 µs | 12.6 µs | 13 µs | 2.35× | Yjs |
+| 50 | Measured time | 499 ms | 541 ms | 625 ms | 695 ms | 0.798× | Loro |
+| 50 | Throughput | 401 ops/s | 415 ops/s | 320 ops/s | 352 ops/s | 1.25× | Loro |
+| 50 | Delivery p50 | 229 ms | 249 ms | 283 ms | 302 ms | 0.809× | Loro |
+| 50 | Delivery p95 | 266 ms | 289 ms | 338 ms | 391 ms | 0.788× | Loro |
+| 50 | Delivery p99 | 266 ms | 289 ms | 338 ms | 391 ms | 0.788× | Loro |
+| 50 | Time to convergence | 229 ms | 249 ms | 283 ms | 302 ms | 0.809× | Loro |
+| 50 | Operation p95 | 60.7 µs | 64 µs | 33.2 µs | 60.5 µs | 1.82× |  |
 | 50 | Bytes on the wire | 1.2 MiB | 1.2 MiB | 93.7 KiB | 93.7 KiB | 13.2× | Yjs |
-| 50 | Peak memory | 402 MiB | 402 MiB | 315 MiB | 315 MiB | 1.27× | Yjs |
-| 50 | Memory retained | 106 MiB | 110 MiB | 81.3 MiB | 94.3 MiB | 1.31× | Yjs |
+| 50 | Peak memory | 405 MiB | 405 MiB | 315 MiB | 315 MiB | 1.29× | Yjs |
+| 50 | Memory retained | 109 MiB | 110 MiB | 81.3 MiB | 94.3 MiB | 1.34× | Yjs |
 
 ## Every client moves cells
 
@@ -249,38 +249,38 @@ Scenario `concurrent-cells` with cells=50, delete=0, insert=0, move=1, ops=4, ro
 | Clients | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
 | 2 | Result | correct | | correct | | | |
-| 2 | Measured time | 1.77 ms | 1.8 ms | 2.26 ms | 2.35 ms | 0.784× | Loro |
-| 2 | Throughput | 4,520 ops/s | 4,610 ops/s | 3,545 ops/s | 3,772 ops/s | 1.27× | Loro |
-| 2 | Delivery p50 | 638 µs | 662 µs | 821 µs | 881 µs | 0.777× | Loro |
-| 2 | Delivery p95 | 941 µs | 968 µs | 912 µs | 946 µs | 1.03× |  |
-| 2 | Delivery p99 | 941 µs | 968 µs | 912 µs | 946 µs | 1.03× |  |
-| 2 | Time to convergence | 638 µs | 662 µs | 821 µs | 881 µs | 0.777× | Loro |
-| 2 | Operation p95 | 106 µs | 110 µs | 102 µs | 104 µs | 1.04× |  |
+| 2 | Measured time | 3.6 ms | 4.41 ms | 3.59 ms | 5.09 ms | 1× |  |
+| 2 | Throughput | 2,225 ops/s | 2,659 ops/s | 2,227 ops/s | 3,402 ops/s | 0.999× |  |
+| 2 | Delivery p50 | 1.51 ms | 1.71 ms | 1.26 ms | 1.93 ms | 1.2× |  |
+| 2 | Delivery p95 | 1.81 ms | 2.29 ms | 1.48 ms | 2.17 ms | 1.22× |  |
+| 2 | Delivery p99 | 1.81 ms | 2.29 ms | 1.48 ms | 2.17 ms | 1.22× |  |
+| 2 | Time to convergence | 1.79 ms | 2.29 ms | 1.48 ms | 2.17 ms | 1.21× |  |
+| 2 | Operation p95 | 168 µs | 243 µs | 244 µs | 291 µs | 0.691× |  |
 | 2 | Bytes on the wire | 1.78 KiB | 1.78 KiB | 4.66 KiB | 4.66 KiB | 0.381× | Loro |
-| 2 | Peak memory | 48.3 MiB | 48.3 MiB | 45.2 MiB | 45.2 MiB | 1.07× |  |
-| 2 | Memory retained | 464 KiB | 464 KiB | 416 KiB | 464 KiB | 1.12× |  |
+| 2 | Peak memory | 48.2 MiB | 48.2 MiB | 45.2 MiB | 45.2 MiB | 1.07× |  |
+| 2 | Memory retained | 464 KiB | 480 KiB | 416 KiB | 480 KiB | 1.12× |  |
 | 10 | Result | correct | | converged to another value: 5 duplicated cell ids | | | |
-| 10 | Measured time | 13.4 ms | 13.5 ms | – | – | – |  |
-| 10 | Throughput | 2,979 ops/s | 3,007 ops/s | – | – | – |  |
-| 10 | Delivery p50 | 6.04 ms | 6.26 ms | – | – | – |  |
-| 10 | Delivery p95 | 6.86 ms | 6.91 ms | – | – | – |  |
-| 10 | Delivery p99 | 6.86 ms | 6.91 ms | – | – | – |  |
-| 10 | Time to convergence | 6.04 ms | 6.26 ms | – | – | – |  |
-| 10 | Operation p95 | 18.4 µs | 22.5 µs | – | – | – |  |
+| 10 | Measured time | 16.4 ms | 25.9 ms | – | – | – |  |
+| 10 | Throughput | 2,438 ops/s | 2,525 ops/s | – | – | – |  |
+| 10 | Delivery p50 | 6.57 ms | 10 ms | – | – | – |  |
+| 10 | Delivery p95 | 9.09 ms | 14.6 ms | – | – | – |  |
+| 10 | Delivery p99 | 9.09 ms | 14.6 ms | – | – | – |  |
+| 10 | Time to convergence | 6.57 ms | 10 ms | – | – | – |  |
+| 10 | Operation p95 | 48 µs | 57.9 µs | – | – | – |  |
 | 10 | Bytes on the wire | 48.6 KiB | 48.6 KiB | – | – | – |  |
-| 10 | Peak memory | 55.4 MiB | 55.4 MiB | – | – | – |  |
-| 10 | Memory retained | 2.66 MiB | 2.77 MiB | – | – | – |  |
+| 10 | Peak memory | 55.3 MiB | 55.3 MiB | – | – | – |  |
+| 10 | Memory retained | 2.58 MiB | 2.8 MiB | – | – | – |  |
 | 50 | Result | correct | | not run: 10 clients did not pass | | | |
-| 50 | Measured time | 237 ms | 239 ms | – | – | – |  |
-| 50 | Throughput | 846 ops/s | 855 ops/s | – | – | – |  |
-| 50 | Delivery p50 | 106 ms | 109 ms | – | – | – |  |
-| 50 | Delivery p95 | 128 ms | 128 ms | – | – | – |  |
-| 50 | Delivery p99 | 128 ms | 128 ms | – | – | – |  |
-| 50 | Time to convergence | 128 ms | 128 ms | – | – | – |  |
-| 50 | Operation p95 | 14.1 µs | 16 µs | – | – | – |  |
+| 50 | Measured time | 320 ms | 365 ms | – | – | – |  |
+| 50 | Throughput | 626 ops/s | 675 ops/s | – | – | – |  |
+| 50 | Delivery p50 | 141 ms | 170 ms | – | – | – |  |
+| 50 | Delivery p95 | 176 ms | 192 ms | – | – | – |  |
+| 50 | Delivery p99 | 176 ms | 192 ms | – | – | – |  |
+| 50 | Time to convergence | 170 ms | 176 ms | – | – | – |  |
+| 50 | Operation p95 | 34.3 µs | 49.5 µs | – | – | – |  |
 | 50 | Bytes on the wire | 1.15 MiB | 1.15 MiB | – | – | – |  |
-| 50 | Peak memory | 113 MiB | 113 MiB | – | – | – |  |
-| 50 | Memory retained | 21 MiB | 24 MiB | – | – | – |  |
+| 50 | Peak memory | 112 MiB | 112 MiB | – | – | – |  |
+| 50 | Memory retained | 20.5 MiB | 23.9 MiB | – | – | – |  |
 
 ## Cells are inserted and deleted while others type in them
 
@@ -291,38 +291,38 @@ Scenario `structure-conflict` with rounds=5.
 | Clients | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
 | 2 | Result | correct | | correct | | | |
-| 2 | Measured time | 7.11 ms | 7.71 ms | 5.98 ms | 6.59 ms | 1.19× | Yjs |
-| 2 | Throughput | 3,376 ops/s | 3,378 ops/s | 4,012 ops/s | 4,048 ops/s | 0.841× | Yjs |
-| 2 | Delivery p50 | 601 µs | 626 µs | 489 µs | 502 µs | 1.23× | Yjs |
-| 2 | Delivery p95 | 722 µs | 858 µs | 827 µs | 995 µs | 0.873× |  |
-| 2 | Delivery p99 | 722 µs | 858 µs | 827 µs | 995 µs | 0.873× |  |
-| 2 | Time to convergence | 621 µs | 626 µs | 771 µs | 827 µs | 0.805× | Loro |
-| 2 | Operation p95 | 64.9 µs | 74.5 µs | 36.1 µs | 42.2 µs | 1.8× | Yjs |
+| 2 | Measured time | 18.1 ms | 23.3 ms | 13.8 ms | 16.9 ms | 1.31× |  |
+| 2 | Throughput | 1,329 ops/s | 1,805 ops/s | 1,738 ops/s | 1,949 ops/s | 0.765× |  |
+| 2 | Delivery p50 | 1.51 ms | 1.77 ms | 1.07 ms | 1.48 ms | 1.41× |  |
+| 2 | Delivery p95 | 2 ms | 2.42 ms | 2.06 ms | 2.21 ms | 0.973× |  |
+| 2 | Delivery p99 | 2 ms | 2.42 ms | 2.06 ms | 2.21 ms | 0.973× |  |
+| 2 | Time to convergence | 1.63 ms | 1.66 ms | 2.06 ms | 2.21 ms | 0.794× |  |
+| 2 | Operation p95 | 237 µs | 237 µs | 84.5 µs | 112 µs | 2.8× |  |
 | 2 | Bytes on the wire | 7.26 KiB | 7.26 KiB | 4.2 KiB | 4.2 KiB | 1.73× | Yjs |
-| 2 | Peak memory | 47.7 MiB | 47.7 MiB | 44.1 MiB | 44.1 MiB | 1.08× |  |
-| 2 | Memory retained | 416 KiB | 432 KiB | 288 KiB | 320 KiB | 1.44× | Yjs |
+| 2 | Peak memory | 47.6 MiB | 47.6 MiB | 44 MiB | 44 MiB | 1.08× |  |
+| 2 | Memory retained | 400 KiB | 400 KiB | 272 KiB | 288 KiB | 1.47× | Yjs |
 | 10 | Result | correct | | correct | | | |
-| 10 | Measured time | 93.9 ms | 101 ms | 48.7 ms | 53.3 ms | 1.93× | Yjs |
-| 10 | Throughput | 1,278 ops/s | 1,369 ops/s | 2,466 ops/s | 2,533 ops/s | 0.518× | Yjs |
-| 10 | Delivery p50 | 8.17 ms | 8.6 ms | 4.18 ms | 4.34 ms | 1.96× | Yjs |
-| 10 | Delivery p95 | 11.9 ms | 15.4 ms | 7.6 ms | 7.85 ms | 1.57× | Yjs |
-| 10 | Delivery p99 | 11.9 ms | 15.4 ms | 7.6 ms | 7.85 ms | 1.57× | Yjs |
-| 10 | Time to convergence | 8.69 ms | 9.22 ms | 7.6 ms | 7.85 ms | 1.14× | Yjs |
-| 10 | Operation p95 | 112 µs | 140 µs | 45 µs | 50.4 µs | 2.49× | Yjs |
-| 10 | Bytes on the wire | 211 KiB | 212 KiB | 76.6 KiB | 76.6 KiB | 2.75× | Yjs |
-| 10 | Peak memory | 65 MiB | 65 MiB | 52.8 MiB | 52.8 MiB | 1.23× | Yjs |
-| 10 | Memory retained | 5.5 MiB | 7.12 MiB | 2.62 MiB | 3.73 MiB | 2.1× | Yjs |
+| 10 | Measured time | 96.2 ms | 103 ms | 93.8 ms | 133 ms | 1.03× |  |
+| 10 | Throughput | 1,247 ops/s | 1,276 ops/s | 1,279 ops/s | 1,758 ops/s | 0.975× |  |
+| 10 | Delivery p50 | 8.11 ms | 8.37 ms | 7.44 ms | 10.3 ms | 1.09× |  |
+| 10 | Delivery p95 | 14.4 ms | 15.8 ms | 15.8 ms | 26.6 ms | 0.912× |  |
+| 10 | Delivery p99 | 14.4 ms | 15.8 ms | 15.8 ms | 26.6 ms | 0.912× |  |
+| 10 | Time to convergence | 9.1 ms | 11.3 ms | 15.8 ms | 26.6 ms | 0.575× | Loro |
+| 10 | Operation p95 | 111 µs | 129 µs | 98.5 µs | 125 µs | 1.13× |  |
+| 10 | Bytes on the wire | 209 KiB | 209 KiB | 76.6 KiB | 76.6 KiB | 2.73× | Yjs |
+| 10 | Peak memory | 64.5 MiB | 64.5 MiB | 53.3 MiB | 53.3 MiB | 1.21× | Yjs |
+| 10 | Memory retained | 5.53 MiB | 6.56 MiB | 2.78 MiB | 3.88 MiB | 1.99× | Yjs |
 | 50 | Result | correct | | correct | | | |
-| 50 | Measured time | 2.17 s | 2.34 s | 1.43 s | 1.53 s | 1.51× | Yjs |
-| 50 | Throughput | 277 ops/s | 324 ops/s | 420 ops/s | 480 ops/s | 0.66× | Yjs |
-| 50 | Delivery p50 | 203 ms | 209 ms | 112 ms | 116 ms | 1.81× | Yjs |
-| 50 | Delivery p95 | 272 ms | 286 ms | 267 ms | 286 ms | 1.02× |  |
-| 50 | Delivery p99 | 272 ms | 286 ms | 267 ms | 286 ms | 1.02× |  |
-| 50 | Time to convergence | 270 ms | 272 ms | 267 ms | 286 ms | 1.01× |  |
-| 50 | Operation p95 | 76.9 µs | 115 µs | 57.2 µs | 63.7 µs | 1.34× | Yjs |
-| 50 | Bytes on the wire | 4.96 MiB | 5 MiB | 1.74 MiB | 1.74 MiB | 2.85× | Yjs |
-| 50 | Peak memory | 412 MiB | 412 MiB | 208 MiB | 208 MiB | 1.98× | Yjs |
-| 50 | Memory retained | 121 MiB | 122 MiB | 50.4 MiB | 58.5 MiB | 2.4× | Yjs |
+| 50 | Measured time | 2.83 s | 3.17 s | 1.64 s | 1.81 s | 1.73× | Yjs |
+| 50 | Throughput | 212 ops/s | 243 ops/s | 366 ops/s | 373 ops/s | 0.578× | Yjs |
+| 50 | Delivery p50 | 223 ms | 296 ms | 129 ms | 154 ms | 1.72× | Yjs |
+| 50 | Delivery p95 | 457 ms | 482 ms | 282 ms | 333 ms | 1.62× |  |
+| 50 | Delivery p99 | 457 ms | 482 ms | 282 ms | 333 ms | 1.62× |  |
+| 50 | Time to convergence | 359 ms | 457 ms | 282 ms | 333 ms | 1.28× |  |
+| 50 | Operation p95 | 127 µs | 128 µs | 70.5 µs | 103 µs | 1.8× | Yjs |
+| 50 | Bytes on the wire | 4.96 MiB | 5.21 MiB | 1.74 MiB | 1.74 MiB | 2.85× | Yjs |
+| 50 | Peak memory | 447 MiB | 447 MiB | 209 MiB | 209 MiB | 2.14× | Yjs |
+| 50 | Memory retained | 119 MiB | 171 MiB | 50.6 MiB | 59.8 MiB | 2.35× | Yjs |
 
 ## Cells are moved while others edit them
 
@@ -333,38 +333,38 @@ Scenario `move-conflict` with rounds=4.
 | Clients | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
 | 2 | Result | correct | | converged to another value: 1 duplicated cell ids; 1 deleted cell still there (cell-8); 18 characters missing in cells 5, 10, 17 and 3 more; 80 output characters missing in cells 6, 19 | | | |
-| 2 | Measured time | 23 ms | 25.3 ms | – | – | – |  |
-| 2 | Throughput | 1,569 ops/s | 1,582 ops/s | – | – | – |  |
-| 2 | Delivery p50 | 1.12 ms | 1.21 ms | – | – | – |  |
-| 2 | Delivery p95 | 2.56 ms | 2.84 ms | – | – | – |  |
-| 2 | Delivery p99 | 2.56 ms | 2.84 ms | – | – | – |  |
-| 2 | Time to convergence | 1.45 ms | 2.29 ms | – | – | – |  |
-| 2 | Operation p95 | 154 µs | 214 µs | – | – | – |  |
+| 2 | Measured time | 20.2 ms | 22.3 ms | – | – | – |  |
+| 2 | Throughput | 1,782 ops/s | 2,594 ops/s | – | – | – |  |
+| 2 | Delivery p50 | 1.01 ms | 1.21 ms | – | – | – |  |
+| 2 | Delivery p95 | 1.84 ms | 1.97 ms | – | – | – |  |
+| 2 | Delivery p99 | 1.84 ms | 1.97 ms | – | – | – |  |
+| 2 | Time to convergence | 1.14 ms | 1.97 ms | – | – | – |  |
+| 2 | Operation p95 | 113 µs | 186 µs | – | – | – |  |
 | 2 | Bytes on the wire | 8.74 KiB | 8.74 KiB | – | – | – |  |
 | 2 | Peak memory | 47.6 MiB | 47.6 MiB | – | – | – |  |
-| 2 | Memory retained | 384 KiB | 416 KiB | – | – | – |  |
+| 2 | Memory retained | 400 KiB | 416 KiB | – | – | – |  |
 | 10 | Result | correct | | not run: 2 clients did not pass | | | |
-| 10 | Measured time | 121 ms | 146 ms | – | – | – |  |
-| 10 | Throughput | 1,488 ops/s | 1,695 ops/s | – | – | – |  |
-| 10 | Delivery p50 | 6.51 ms | 6.64 ms | – | – | – |  |
-| 10 | Delivery p95 | 12.6 ms | 16.9 ms | – | – | – |  |
-| 10 | Delivery p99 | 12.6 ms | 16.9 ms | – | – | – |  |
-| 10 | Time to convergence | 12.6 ms | 16.9 ms | – | – | – |  |
-| 10 | Operation p95 | 94.2 µs | 107 µs | – | – | – |  |
-| 10 | Bytes on the wire | 266 KiB | 268 KiB | – | – | – |  |
-| 10 | Peak memory | 65.9 MiB | 65.9 MiB | – | – | – |  |
-| 10 | Memory retained | 6.45 MiB | 6.89 MiB | – | – | – |  |
+| 10 | Measured time | 152 ms | 156 ms | – | – | – |  |
+| 10 | Throughput | 1,186 ops/s | 1,600 ops/s | – | – | – |  |
+| 10 | Delivery p50 | 8.03 ms | 8.23 ms | – | – | – |  |
+| 10 | Delivery p95 | 13.1 ms | 13.2 ms | – | – | – |  |
+| 10 | Delivery p99 | 13.1 ms | 13.2 ms | – | – | – |  |
+| 10 | Time to convergence | 9.15 ms | 11.1 ms | – | – | – |  |
+| 10 | Operation p95 | 105 µs | 159 µs | – | – | – |  |
+| 10 | Bytes on the wire | 265 KiB | 265 KiB | – | – | – |  |
+| 10 | Peak memory | 66 MiB | 66 MiB | – | – | – |  |
+| 10 | Memory retained | 6.41 MiB | 6.92 MiB | – | – | – |  |
 | 50 | Result | correct | | not run: 2 clients did not pass | | | |
-| 50 | Measured time | 2.59 s | 2.6 s | – | – | – |  |
-| 50 | Throughput | 347 ops/s | 366 ops/s | – | – | – |  |
-| 50 | Delivery p50 | 137 ms | 138 ms | – | – | – |  |
-| 50 | Delivery p95 | 271 ms | 283 ms | – | – | – |  |
-| 50 | Delivery p99 | 271 ms | 283 ms | – | – | – |  |
-| 50 | Time to convergence | 271 ms | 283 ms | – | – | – |  |
-| 50 | Operation p95 | 47.8 µs | 50.9 µs | – | – | – |  |
-| 50 | Bytes on the wire | 6.13 MiB | 6.18 MiB | – | – | – |  |
-| 50 | Peak memory | 459 MiB | 459 MiB | – | – | – |  |
-| 50 | Memory retained | 125 MiB | 162 MiB | – | – | – |  |
+| 50 | Measured time | 4.03 s | 4.54 s | – | – | – |  |
+| 50 | Throughput | 223 ops/s | 273 ops/s | – | – | – |  |
+| 50 | Delivery p50 | 209 ms | 268 ms | – | – | – |  |
+| 50 | Delivery p95 | 388 ms | 395 ms | – | – | – |  |
+| 50 | Delivery p99 | 388 ms | 395 ms | – | – | – |  |
+| 50 | Time to convergence | 366 ms | 395 ms | – | – | – |  |
+| 50 | Operation p95 | 96.4 µs | 127 µs | – | – | – |  |
+| 50 | Bytes on the wire | 6.11 MiB | 6.25 MiB | – | – | – |  |
+| 50 | Peak memory | 439 MiB | 439 MiB | – | – | – |  |
+| 50 | Memory retained | 127 MiB | 141 MiB | – | – | – |  |
 
 ## Clients go offline, edit and come back together
 
@@ -375,38 +375,38 @@ Scenario `offline-churn` with ops=6, round=2.
 | Clients | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
 | 2 | Result | correct | | correct | | | |
-| 2 | Measured time | 16.3 ms | 16.8 ms | 16.7 ms | 16.8 ms | 0.976× |  |
-| 2 | Throughput | 4,169 ops/s | 4,372 ops/s | 4,067 ops/s | 4,099 ops/s | 1.03× |  |
-| 2 | Delivery p50 | 538 µs | 557 µs | 639 µs | 689 µs | 0.842× | Loro |
-| 2 | Delivery p95 | 850 µs | 1.22 ms | 916 µs | 977 µs | 0.928× |  |
-| 2 | Delivery p99 | 850 µs | 1.22 ms | 916 µs | 977 µs | 0.928× |  |
-| 2 | Time to convergence | 644 µs | 664 µs | 904 µs | 907 µs | 0.712× | Loro |
-| 2 | Operation p95 | 44.6 µs | 48 µs | 36.4 µs | 38.4 µs | 1.23× | Yjs |
+| 2 | Measured time | 14.4 ms | 14.8 ms | 27 ms | 38 ms | 0.535× | Loro |
+| 2 | Throughput | 4,710 ops/s | 4,800 ops/s | 2,522 ops/s | 2,943 ops/s | 1.87× | Loro |
+| 2 | Delivery p50 | 478 µs | 493 µs | 860 µs | 1.31 ms | 0.555× | Loro |
+| 2 | Delivery p95 | 854 µs | 905 µs | 2.29 ms | 3.69 ms | 0.374× | Loro |
+| 2 | Delivery p99 | 854 µs | 905 µs | 2.29 ms | 3.69 ms | 0.374× | Loro |
+| 2 | Time to convergence | 614 µs | 707 µs | 1.35 ms | 2.26 ms | 0.454× | Loro |
+| 2 | Operation p95 | 53.6 µs | 57.5 µs | 56.9 µs | 60 µs | 0.943× |  |
 | 2 | Bytes on the wire | 23.3 KiB | 23.3 KiB | 13.8 KiB | 13.8 KiB | 1.69× | Yjs |
-| 2 | Peak memory | 48.2 MiB | 48.2 MiB | 44.6 MiB | 44.6 MiB | 1.08× |  |
-| 2 | Memory retained | 624 KiB | 672 KiB | 448 KiB | 480 KiB | 1.39× | Yjs |
+| 2 | Peak memory | 48.1 MiB | 48.1 MiB | 44.6 MiB | 44.6 MiB | 1.08× |  |
+| 2 | Memory retained | 544 KiB | 544 KiB | 448 KiB | 480 KiB | 1.21× |  |
 | 10 | Result | correct | | correct | | | |
-| 10 | Measured time | 196 ms | 201 ms | 101 ms | 101 ms | 1.94× | Yjs |
-| 10 | Throughput | 1,737 ops/s | 2,597 ops/s | 3,376 ops/s | 3,399 ops/s | 0.514× | Yjs |
-| 10 | Delivery p50 | 6.63 ms | 6.8 ms | 4.04 ms | 4.09 ms | 1.64× |  |
-| 10 | Delivery p95 | 10.7 ms | 12.4 ms | 7.96 ms | 7.97 ms | 1.35× | Yjs |
-| 10 | Delivery p99 | 10.7 ms | 12.4 ms | 7.96 ms | 7.97 ms | 1.35× | Yjs |
-| 10 | Time to convergence | 9.68 ms | 10.7 ms | 7.96 ms | 7.97 ms | 1.22× | Yjs |
-| 10 | Operation p95 | 65.4 µs | 84.4 µs | 23.8 µs | 24 µs | 2.75× | Yjs |
-| 10 | Bytes on the wire | 344 KiB | 344 KiB | 131 KiB | 131 KiB | 2.62× | Yjs |
-| 10 | Peak memory | 70.4 MiB | 70.4 MiB | 58.3 MiB | 58.3 MiB | 1.21× | Yjs |
-| 10 | Memory retained | 7.64 MiB | 8.7 MiB | 4.59 MiB | 5.33 MiB | 1.66× | Yjs |
+| 10 | Measured time | 177 ms | 209 ms | 128 ms | 141 ms | 1.38× |  |
+| 10 | Throughput | 1,918 ops/s | 2,551 ops/s | 2,652 ops/s | 3,167 ops/s | 0.723× |  |
+| 10 | Delivery p50 | 5 ms | 6.45 ms | 4.36 ms | 4.4 ms | 1.15× |  |
+| 10 | Delivery p95 | 10.6 ms | 14.4 ms | 13.7 ms | 16.3 ms | 0.772× |  |
+| 10 | Delivery p99 | 10.6 ms | 14.4 ms | 13.7 ms | 16.3 ms | 0.772× |  |
+| 10 | Time to convergence | 10.6 ms | 11.3 ms | 7.32 ms | 11 ms | 1.44× |  |
+| 10 | Operation p95 | 57.7 µs | 85.9 µs | 31.6 µs | 32.4 µs | 1.83× | Yjs |
+| 10 | Bytes on the wire | 343 KiB | 343 KiB | 131 KiB | 131 KiB | 2.62× | Yjs |
+| 10 | Peak memory | 69.9 MiB | 69.9 MiB | 58.1 MiB | 58.1 MiB | 1.2× | Yjs |
+| 10 | Memory retained | 7.16 MiB | 8.56 MiB | 4.58 MiB | 5.3 MiB | 1.56× | Yjs |
 | 50 | Result | correct | | correct | | | |
-| 50 | Measured time | 3.02 s | 3.22 s | 2.18 s | 2.3 s | 1.38× | Yjs |
-| 50 | Throughput | 563 ops/s | 576 ops/s | 779 ops/s | 798 ops/s | 0.723× | Yjs |
-| 50 | Delivery p50 | 91.5 ms | 95.9 ms | 98.2 ms | 105 ms | 0.931× |  |
-| 50 | Delivery p95 | 316 ms | 371 ms | 231 ms | 257 ms | 1.36× | Yjs |
-| 50 | Delivery p99 | 316 ms | 371 ms | 231 ms | 257 ms | 1.36× | Yjs |
-| 50 | Time to convergence | 313 ms | 371 ms | 218 ms | 231 ms | 1.43× | Yjs |
-| 50 | Operation p95 | 37.8 µs | 40.7 µs | 30.7 µs | 39.6 µs | 1.23× |  |
-| 50 | Bytes on the wire | 6.94 MiB | 7 MiB | 2.68 MiB | 2.68 MiB | 2.59× | Yjs |
-| 50 | Peak memory | 607 MiB | 607 MiB | 319 MiB | 319 MiB | 1.9× | Yjs |
-| 50 | Memory retained | 190 MiB | 201 MiB | 86.4 MiB | 97.6 MiB | 2.19× | Yjs |
+| 50 | Measured time | 3.15 s | 3.21 s | 2.78 s | 2.89 s | 1.13× | Yjs |
+| 50 | Throughput | 540 ops/s | 544 ops/s | 612 ops/s | 650 ops/s | 0.883× | Yjs |
+| 50 | Delivery p50 | 101 ms | 103 ms | 120 ms | 122 ms | 0.848× | Loro |
+| 50 | Delivery p95 | 317 ms | 349 ms | 309 ms | 347 ms | 1.03× |  |
+| 50 | Delivery p99 | 317 ms | 349 ms | 309 ms | 347 ms | 1.03× |  |
+| 50 | Time to convergence | 317 ms | 349 ms | 273 ms | 309 ms | 1.16× | Yjs |
+| 50 | Operation p95 | 42.9 µs | 52.4 µs | 44.1 µs | 48.8 µs | 0.972× |  |
+| 50 | Bytes on the wire | 6.99 MiB | 7.15 MiB | 2.68 MiB | 2.68 MiB | 2.61× | Yjs |
+| 50 | Peak memory | 580 MiB | 580 MiB | 319 MiB | 319 MiB | 1.82× | Yjs |
+| 50 | Memory retained | 182 MiB | 183 MiB | 86.3 MiB | 98 MiB | 2.11× | Yjs |
 
 ## A few clients paste while the others type, one reads late
 
@@ -417,38 +417,38 @@ Scenario `burst-skew` with delay_ms=30, paste=1000, rounds=6.
 | Clients | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
 | 2 | Result | correct | | correct | | | |
-| 2 | Measured time | 28.9 ms | 29.2 ms | 28.2 ms | 28.5 ms | 1.03× |  |
-| 2 | Throughput | 484 ops/s | 493 ops/s | 497 ops/s | 596 ops/s | 0.973× |  |
-| 2 | Delivery p50 | 538 µs | 553 µs | 668 µs | 990 µs | 0.805× | Loro |
-| 2 | Delivery p95 | 25.6 ms | 25.7 ms | 24.3 ms | 24.8 ms | 1.05× |  |
-| 2 | Delivery p99 | 25.6 ms | 25.7 ms | 24.3 ms | 24.8 ms | 1.05× |  |
-| 2 | Time to convergence | 25.6 ms | 25.7 ms | 24.3 ms | 24.8 ms | 1.05× |  |
-| 2 | Operation p95 | 44.3 µs | 89.3 µs | 39.4 µs | 65.4 µs | 1.13× |  |
+| 2 | Measured time | 29.1 ms | 29.2 ms | 28.4 ms | 29 ms | 1.02× |  |
+| 2 | Throughput | 482 ops/s | 490 ops/s | 493 ops/s | 498 ops/s | 0.977× |  |
+| 2 | Delivery p50 | 474 µs | 485 µs | 431 µs | 492 µs | 1.1× |  |
+| 2 | Delivery p95 | 26 ms | 26.4 ms | 25.6 ms | 26.4 ms | 1.01× |  |
+| 2 | Delivery p99 | 26 ms | 26.4 ms | 25.6 ms | 26.4 ms | 1.01× |  |
+| 2 | Time to convergence | 26 ms | 26.4 ms | 25.6 ms | 26.4 ms | 1.01× |  |
+| 2 | Operation p95 | 31.9 µs | 32.8 µs | 14.8 µs | 27.9 µs | 2.16× |  |
 | 2 | Bytes on the wire | 14.3 KiB | 14.3 KiB | 18.3 KiB | 18.3 KiB | 0.782× | Loro |
-| 2 | Peak memory | 45.8 MiB | 45.8 MiB | 42.9 MiB | 42.9 MiB | 1.07× |  |
-| 2 | Memory retained | 144 KiB | 144 KiB | 96 KiB | 112 KiB | 1.5× |  |
+| 2 | Peak memory | 45.9 MiB | 45.9 MiB | 43.1 MiB | 43.1 MiB | 1.07× |  |
+| 2 | Memory retained | 96 KiB | 160 KiB | 96 KiB | 112 KiB | 1× |  |
 | 10 | Result | correct | | correct | | | |
-| 10 | Measured time | 41.2 ms | 42 ms | 30.1 ms | 31.7 ms | 1.37× | Yjs |
-| 10 | Throughput | 1,701 ops/s | 1,711 ops/s | 2,325 ops/s | 2,339 ops/s | 0.731× | Yjs |
-| 10 | Delivery p50 | 5.44 ms | 5.7 ms | 4.03 ms | 4.11 ms | 1.35× | Yjs |
-| 10 | Delivery p95 | 8.73 ms | 8.94 ms | 5.12 ms | 5.54 ms | 1.7× | Yjs |
-| 10 | Delivery p99 | 8.73 ms | 8.94 ms | 5.12 ms | 5.54 ms | 1.7× | Yjs |
-| 10 | Time to convergence | 8.73 ms | 8.94 ms | 5.12 ms | 5.54 ms | 1.7× | Yjs |
-| 10 | Operation p95 | 32.7 µs | 37.7 µs | 20 µs | 37.6 µs | 1.64× |  |
+| 10 | Measured time | 39 ms | 42.1 ms | 30.3 ms | 30.3 ms | 1.29× | Yjs |
+| 10 | Throughput | 1,796 ops/s | 2,002 ops/s | 2,313 ops/s | 2,351 ops/s | 0.776× | Yjs |
+| 10 | Delivery p50 | 5.05 ms | 5.15 ms | 4.18 ms | 4.22 ms | 1.21× | Yjs |
+| 10 | Delivery p95 | 8.36 ms | 10 ms | 4.69 ms | 4.8 ms | 1.78× | Yjs |
+| 10 | Delivery p99 | 8.36 ms | 10 ms | 4.69 ms | 4.8 ms | 1.78× | Yjs |
+| 10 | Time to convergence | 8.36 ms | 10 ms | 4.69 ms | 4.8 ms | 1.78× | Yjs |
+| 10 | Operation p95 | 26.5 µs | 34.5 µs | 16.5 µs | 17.5 µs | 1.61× |  |
 | 10 | Bytes on the wire | 140 KiB | 141 KiB | 77.2 KiB | 77.2 KiB | 1.81× | Yjs |
-| 10 | Peak memory | 51.5 MiB | 51.5 MiB | 46.1 MiB | 46.1 MiB | 1.12× | Yjs |
-| 10 | Memory retained | 1.62 MiB | 2.39 MiB | 1 MiB | 1.47 MiB | 1.62× | Yjs |
+| 10 | Peak memory | 51.8 MiB | 51.8 MiB | 46.2 MiB | 46.2 MiB | 1.12× | Yjs |
+| 10 | Memory retained | 1.97 MiB | 2.38 MiB | 944 KiB | 1.5 MiB | 2.14× | Yjs |
 | 50 | Result | correct | | correct | | | |
-| 50 | Measured time | 2.16 s | 2.47 s | 684 ms | 764 ms | 3.16× | Yjs |
-| 50 | Throughput | 162 ops/s | 175 ops/s | 512 ops/s | 516 ops/s | 0.316× | Yjs |
-| 50 | Delivery p50 | 264 ms | 291 ms | 96.5 ms | 109 ms | 2.74× | Yjs |
-| 50 | Delivery p95 | 554 ms | 635 ms | 102 ms | 124 ms | 5.46× | Yjs |
-| 50 | Delivery p99 | 554 ms | 635 ms | 102 ms | 124 ms | 5.46× | Yjs |
-| 50 | Time to convergence | 554 ms | 635 ms | 101 ms | 109 ms | 5.47× | Yjs |
-| 50 | Operation p95 | 31.5 µs | 54.3 µs | 26.3 µs | 28.2 µs | 1.2× |  |
-| 50 | Bytes on the wire | 3.31 MiB | 3.31 MiB | 1.75 MiB | 1.75 MiB | 1.89× | Yjs |
-| 50 | Peak memory | 176 MiB | 176 MiB | 104 MiB | 104 MiB | 1.7× | Yjs |
-| 50 | Memory retained | 40.8 MiB | 52.7 MiB | 17.8 MiB | 23.2 MiB | 2.29× | Yjs |
+| 50 | Measured time | 1.71 s | 2.27 s | 771 ms | 1.08 s | 2.22× | Yjs |
+| 50 | Throughput | 204 ops/s | 216 ops/s | 454 ops/s | 531 ops/s | 0.45× | Yjs |
+| 50 | Delivery p50 | 233 ms | 237 ms | 117 ms | 155 ms | 1.99× | Yjs |
+| 50 | Delivery p95 | 484 ms | 727 ms | 125 ms | 243 ms | 3.86× | Yjs |
+| 50 | Delivery p99 | 484 ms | 727 ms | 125 ms | 243 ms | 3.86× | Yjs |
+| 50 | Time to convergence | 484 ms | 727 ms | 92.2 ms | 243 ms | 5.25× | Yjs |
+| 50 | Operation p95 | 27.9 µs | 36.3 µs | 24.5 µs | 70.2 µs | 1.14× |  |
+| 50 | Bytes on the wire | 3.31 MiB | 3.33 MiB | 1.75 MiB | 1.75 MiB | 1.89× | Yjs |
+| 50 | Peak memory | 175 MiB | 175 MiB | 104 MiB | 104 MiB | 1.67× | Yjs |
+| 50 | Memory retained | 40.2 MiB | 51.7 MiB | 17.9 MiB | 23.3 MiB | 2.24× | Yjs |
 
 ## Outputs, metadata and execution counts change while the source is typed
 
@@ -459,38 +459,38 @@ Scenario `mixed-content` with rounds=7.
 | Clients | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
 | 2 | Result | correct | | correct | | | |
-| 2 | Measured time | 14.9 ms | 18.5 ms | 14.1 ms | 19.3 ms | 1.05× |  |
-| 2 | Throughput | 1,748 ops/s | 1,829 ops/s | 1,838 ops/s | 3,050 ops/s | 0.951× |  |
-| 2 | Delivery p50 | 970 µs | 1.31 ms | 1.06 ms | 1.47 ms | 0.914× |  |
-| 2 | Delivery p95 | 1.74 ms | 2.22 ms | 1.62 ms | 2.1 ms | 1.07× |  |
-| 2 | Delivery p99 | 1.74 ms | 2.22 ms | 1.62 ms | 2.1 ms | 1.07× |  |
-| 2 | Time to convergence | 1.74 ms | 2.22 ms | 1.62 ms | 2.1 ms | 1.07× |  |
-| 2 | Operation p95 | 161 µs | 179 µs | 93.3 µs | 119 µs | 1.73× | Yjs |
+| 2 | Measured time | 9.58 ms | 16 ms | 13.6 ms | 20.3 ms | 0.704× |  |
+| 2 | Throughput | 2,714 ops/s | 4,108 ops/s | 1,912 ops/s | 3,597 ops/s | 1.42× |  |
+| 2 | Delivery p50 | 732 µs | 1.2 ms | 1.17 ms | 1.39 ms | 0.624× |  |
+| 2 | Delivery p95 | 1.15 ms | 1.64 ms | 1.82 ms | 3.49 ms | 0.633× |  |
+| 2 | Delivery p99 | 1.15 ms | 1.64 ms | 1.82 ms | 3.49 ms | 0.633× |  |
+| 2 | Time to convergence | 1.15 ms | 1.39 ms | 1.23 ms | 1.94 ms | 0.933× |  |
+| 2 | Operation p95 | 76.1 µs | 145 µs | 86.8 µs | 103 µs | 0.877× |  |
 | 2 | Bytes on the wire | 6.25 KiB | 6.25 KiB | 3.12 KiB | 3.12 KiB | 2× | Yjs |
-| 2 | Peak memory | 46.9 MiB | 46.9 MiB | 43.8 MiB | 43.8 MiB | 1.07× |  |
-| 2 | Memory retained | 208 KiB | 272 KiB | 240 KiB | 288 KiB | 0.867× |  |
+| 2 | Peak memory | 47 MiB | 47 MiB | 43.6 MiB | 43.6 MiB | 1.08× |  |
+| 2 | Memory retained | 272 KiB | 288 KiB | 240 KiB | 240 KiB | 1.13× |  |
 | 10 | Result | correct | | correct | | | |
-| 10 | Measured time | 71.6 ms | 73.1 ms | 97.4 ms | 98.3 ms | 0.735× | Loro |
-| 10 | Throughput | 1,815 ops/s | 1,832 ops/s | 1,335 ops/s | 1,538 ops/s | 1.36× | Loro |
-| 10 | Delivery p50 | 4.63 ms | 5.35 ms | 6.21 ms | 7.8 ms | 0.746× |  |
-| 10 | Delivery p95 | 9.01 ms | 11.4 ms | 11.5 ms | 12.3 ms | 0.784× |  |
-| 10 | Delivery p99 | 9.01 ms | 11.4 ms | 11.5 ms | 12.3 ms | 0.784× |  |
-| 10 | Time to convergence | 8 ms | 8.69 ms | 8.86 ms | 10.8 ms | 0.904× |  |
-| 10 | Operation p95 | 95 µs | 95.6 µs | 67.7 µs | 98.6 µs | 1.4× |  |
-| 10 | Bytes on the wire | 188 KiB | 192 KiB | 58.9 KiB | 58.9 KiB | 3.2× | Yjs |
-| 10 | Peak memory | 59.2 MiB | 59.2 MiB | 51.9 MiB | 51.9 MiB | 1.14× | Yjs |
-| 10 | Memory retained | 3.86 MiB | 4.88 MiB | 2.36 MiB | 3.53 MiB | 1.64× | Yjs |
+| 10 | Measured time | 114 ms | 128 ms | 124 ms | 172 ms | 0.917× |  |
+| 10 | Throughput | 1,139 ops/s | 1,362 ops/s | 1,044 ops/s | 1,439 ops/s | 1.09× |  |
+| 10 | Delivery p50 | 8.51 ms | 9.77 ms | 9.8 ms | 11.9 ms | 0.868× |  |
+| 10 | Delivery p95 | 13.3 ms | 13.5 ms | 18.4 ms | 30 ms | 0.721× |  |
+| 10 | Delivery p99 | 13.3 ms | 13.5 ms | 18.4 ms | 30 ms | 0.721× |  |
+| 10 | Time to convergence | 12.4 ms | 13.3 ms | 18.4 ms | 30 ms | 0.676× |  |
+| 10 | Operation p95 | 142 µs | 177 µs | 81.7 µs | 122 µs | 1.74× |  |
+| 10 | Bytes on the wire | 188 KiB | 190 KiB | 58.9 KiB | 58.9 KiB | 3.2× | Yjs |
+| 10 | Peak memory | 60.1 MiB | 60.1 MiB | 51.8 MiB | 51.8 MiB | 1.16× | Yjs |
+| 10 | Memory retained | 4.36 MiB | 5.33 MiB | 2.39 MiB | 3.55 MiB | 1.82× | Yjs |
 | 50 | Result | correct | | correct | | | |
-| 50 | Measured time | 1.24 s | 1.49 s | 1.52 s | 1.57 s | 0.819× |  |
-| 50 | Throughput | 524 ops/s | 530 ops/s | 429 ops/s | 455 ops/s | 1.22× |  |
-| 50 | Delivery p50 | 83.6 ms | 89.6 ms | 112 ms | 113 ms | 0.749× | Loro |
-| 50 | Delivery p95 | 237 ms | 279 ms | 221 ms | 229 ms | 1.07× |  |
-| 50 | Delivery p99 | 237 ms | 279 ms | 221 ms | 229 ms | 1.07× |  |
-| 50 | Time to convergence | 237 ms | 279 ms | 221 ms | 229 ms | 1.07× |  |
-| 50 | Operation p95 | 59.5 µs | 62.7 µs | 47.6 µs | 51 µs | 1.25× |  |
-| 50 | Bytes on the wire | 4.47 MiB | 4.6 MiB | 1.38 MiB | 1.38 MiB | 3.23× | Yjs |
-| 50 | Peak memory | 338 MiB | 338 MiB | 192 MiB | 192 MiB | 1.76× | Yjs |
-| 50 | Memory retained | 86.5 MiB | 117 MiB | 45.7 MiB | 53.2 MiB | 1.89× | Yjs |
+| 50 | Measured time | 1.82 s | 2 s | 1.59 s | 1.65 s | 1.14× |  |
+| 50 | Throughput | 357 ops/s | 427 ops/s | 408 ops/s | 425 ops/s | 0.876× |  |
+| 50 | Delivery p50 | 115 ms | 124 ms | 116 ms | 119 ms | 0.987× |  |
+| 50 | Delivery p95 | 341 ms | 349 ms | 252 ms | 277 ms | 1.35× | Yjs |
+| 50 | Delivery p99 | 341 ms | 349 ms | 252 ms | 277 ms | 1.35× | Yjs |
+| 50 | Time to convergence | 341 ms | 349 ms | 252 ms | 277 ms | 1.35× | Yjs |
+| 50 | Operation p95 | 82.8 µs | 86.5 µs | 44.1 µs | 52 µs | 1.88× | Yjs |
+| 50 | Bytes on the wire | 4.57 MiB | 4.64 MiB | 1.38 MiB | 1.38 MiB | 3.31× | Yjs |
+| 50 | Peak memory | 358 MiB | 358 MiB | 193 MiB | 193 MiB | 1.85× | Yjs |
+| 50 | Memory retained | 105 MiB | 105 MiB | 45.7 MiB | 54.1 MiB | 2.29× | Yjs |
 
 ## A long session: 150 rounds on one notebook
 
@@ -501,28 +501,28 @@ Scenario `long-history` with chunk=2, ops=300, round=2.
 | Clients | Metric | Loro median | Loro p95 | Yjs median | Yjs p95 | Loro / Yjs | Better |
 |---|---|---|---|---|---|---|---|
 | 2 | Result | correct | | correct | | | |
-| 2 | Measured time | 166 ms | 176 ms | 241 ms | 260 ms | 0.69× | Loro |
-| 2 | Throughput | 3,616 ops/s | 4,162 ops/s | 2,494 ops/s | 3,171 ops/s | 1.45× | Loro |
-| 2 | Delivery p50 | 780 µs | 789 µs | 1.25 ms | 1.28 ms | 0.623× | Loro |
-| 2 | Delivery p95 | 2.14 ms | 2.39 ms | 3.01 ms | 3.15 ms | 0.71× |  |
-| 2 | Delivery p99 | 3.07 ms | 4.73 ms | 3.57 ms | 3.62 ms | 0.861× |  |
-| 2 | Delivery, first tenth of the rounds | 720 µs | 763 µs | 1.27 ms | 1.46 ms | 0.565× | Loro |
-| 2 | Delivery, last tenth of the rounds | 910 µs | 1.8 ms | 1.17 ms | 1.32 ms | 0.776× |  |
-| 2 | Time to convergence | 1.4 ms | 2.04 ms | 1.34 ms | 2.5 ms | 1.05× |  |
-| 2 | Operation p95 | 23.1 µs | 34.2 µs | 33.6 µs | 36.1 µs | 0.686× |  |
+| 2 | Measured time | 226 ms | 238 ms | 292 ms | 292 ms | 0.774× | Loro |
+| 2 | Throughput | 2,653 ops/s | 3,589 ops/s | 2,054 ops/s | 2,078 ops/s | 1.29× | Loro |
+| 2 | Delivery p50 | 1.34 ms | 1.42 ms | 1.75 ms | 1.77 ms | 0.769× | Loro |
+| 2 | Delivery p95 | 2.04 ms | 2.33 ms | 3.15 ms | 3.2 ms | 0.649× | Loro |
+| 2 | Delivery p99 | 2.73 ms | 3.24 ms | 3.78 ms | 5.98 ms | 0.722× | Loro |
+| 2 | Delivery, first tenth of the rounds | 1.44 ms | 1.57 ms | 1.72 ms | 1.76 ms | 0.836× | Loro |
+| 2 | Delivery, last tenth of the rounds | 1.44 ms | 1.52 ms | 1.78 ms | 2.26 ms | 0.81× |  |
+| 2 | Time to convergence | 933 µs | 1.52 ms | 2.34 ms | 2.86 ms | 0.399× | Loro |
+| 2 | Operation p95 | 47.6 µs | 53.1 µs | 39 µs | 39.3 µs | 1.22× |  |
 | 2 | Bytes on the wire | 169 KiB | 169 KiB | 41.3 KiB | 41.3 KiB | 4.08× | Yjs |
-| 2 | Peak memory | 49.6 MiB | 49.6 MiB | 49.3 MiB | 49.3 MiB | 1.01× |  |
-| 2 | Memory retained | 816 KiB | 848 KiB | 1.27 MiB | 1.3 MiB | 0.63× | Loro |
+| 2 | Peak memory | 49.4 MiB | 49.4 MiB | 49 MiB | 49 MiB | 1.01× |  |
+| 2 | Memory retained | 720 KiB | 992 KiB | 1.28 MiB | 1.33 MiB | 0.549× | Loro |
 | 10 | Result | correct | | correct | | | |
-| 10 | Measured time | 3.67 s | 5.32 s | 2.73 s | 3.51 s | 1.34× |  |
-| 10 | Throughput | 817 ops/s | 1,125 ops/s | 1,099 ops/s | 1,202 ops/s | 0.744× |  |
-| 10 | Delivery p50 | 18.3 ms | 22 ms | 16.9 ms | 20.6 ms | 1.08× |  |
-| 10 | Delivery p95 | 41.9 ms | 82.2 ms | 26.1 ms | 39 ms | 1.61× |  |
-| 10 | Delivery p99 | 49 ms | 89.8 ms | 35.7 ms | 52.5 ms | 1.37× |  |
-| 10 | Delivery, first tenth of the rounds | 8.51 ms | 30.5 ms | 12.4 ms | 22.4 ms | 0.688× |  |
-| 10 | Delivery, last tenth of the rounds | 25.1 ms | 77.7 ms | 19.5 ms | 21.3 ms | 1.29× | Yjs |
-| 10 | Time to convergence | 26.9 ms | 82.7 ms | 20.4 ms | 30.5 ms | 1.32× |  |
-| 10 | Operation p95 | 54.8 µs | 66.1 µs | 59.1 µs | 69.2 µs | 0.927× |  |
+| 10 | Measured time | 2.7 s | 2.76 s | 3.7 s | 4.08 s | 0.732× |  |
+| 10 | Throughput | 1,109 ops/s | 1,142 ops/s | 812 ops/s | 1,235 ops/s | 1.37× |  |
+| 10 | Delivery p50 | 17.1 ms | 17.5 ms | 23.2 ms | 26.4 ms | 0.739× |  |
+| 10 | Delivery p95 | 31 ms | 31.2 ms | 34.5 ms | 35.5 ms | 0.899× |  |
+| 10 | Delivery p99 | 38.2 ms | 39.9 ms | 36.7 ms | 39.1 ms | 1.04× |  |
+| 10 | Delivery, first tenth of the rounds | 8.58 ms | 9.4 ms | 13.9 ms | 26 ms | 0.616× | Loro |
+| 10 | Delivery, last tenth of the rounds | 28.3 ms | 31 ms | 19.8 ms | 30.2 ms | 1.43× |  |
+| 10 | Time to convergence | 31.1 ms | 39.9 ms | 22.4 ms | 33.9 ms | 1.39× |  |
+| 10 | Operation p95 | 23.8 µs | 26.3 µs | 71.5 µs | 79.2 µs | 0.334× | Loro |
 | 10 | Bytes on the wire | 4.55 MiB | 4.55 MiB | 739 KiB | 739 KiB | 6.3× | Yjs |
 | 10 | Peak memory | 159 MiB | 159 MiB | 153 MiB | 153 MiB | 1.04× |  |
-| 10 | Memory retained | 29.8 MiB | 50.8 MiB | 32.8 MiB | 40.3 MiB | 0.907× |  |
+| 10 | Memory retained | 37.7 MiB | 42.8 MiB | 33.3 MiB | 41.3 MiB | 1.13× |  |
