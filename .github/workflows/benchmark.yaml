@@ -6,7 +6,8 @@ name: Benchmark
 # Each platform writes a detailed Markdown report per suite; the last job
 # writes one summary for both solutions across the platforms and, on main,
 # commits the reports under reports/ and refreshes the block at the top of
-# the README.
+# the README. Every run, pull requests included, keeps that README and its
+# reports as the readme artifact to download.
 
 on:
   push:
@@ -178,15 +179,12 @@ jobs:
           name: summary
           path: ci-reports/SUMMARY.md
 
-      # Only complete results are published: every platform ran both suites.
-      - name: Publish the reports and the README block
-        if: >-
-          github.event_name != 'pull_request'
-          && github.ref == 'refs/heads/main'
-          && needs.measure.result == 'success'
+      # Every run writes the README and the reports it links to, and keeps
+      # them as the readme artifact to download; pull requests commit nothing.
+      - name: Write the README and the reports
         run: |
           set -eu
-          # reports/ holds the Markdown of the last complete run, nothing else.
+          # reports/ holds the Markdown of this run, nothing else.
           rm -rf reports
           mkdir reports
           cp ci-reports/SUMMARY.md reports/
@@ -196,6 +194,23 @@ jobs:
             cp "$directory"*.md "reports/$platform/"
           done
           python -m jupyter_rtc_test readme ci-reports --links reports
+
+      - name: Keep the README and the reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: readme
+          path: |
+            README.md
+            reports/
+
+      # Only complete results are published: every platform ran both suites.
+      - name: Publish the reports and the README block
+        if: >-
+          github.event_name != 'pull_request'
+          && github.ref == 'refs/heads/main'
+          && needs.measure.result == 'success'
+        run: |
+          set -eu
           git add -A -- reports README.md
           if git diff --cached --quiet; then
             echo "The reports did not change."
