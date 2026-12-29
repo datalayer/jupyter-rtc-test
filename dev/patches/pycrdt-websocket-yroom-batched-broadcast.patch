@@ -1,0 +1,59 @@
+--- a/src/pycrdt/websocket/yroom.py
++++ b/src/pycrdt/websocket/yroom.py
+@@ -11,6 +11,7 @@
+     TASK_STATUS_IGNORED,
+     Event,
+     Lock,
++    WouldBlock,
+     create_memory_object_stream,
+     create_task_group,
+ )
+@@ -30,6 +31,7 @@
+     create_update_message,
+     handle_sync_message,
+     is_awareness_disconnect_message,
++    merge_updates,
+     read_message,
+ )
+ from pycrdt.store import BaseYStore
+@@ -195,28 +197,21 @@
+         self._on_message_error = value
+
+     async def _broadcast_updates(self):
+-        if self.ystore is not None:
+-            async with self.ystore.start_lock:
+-                if not self.ystore.started.is_set():
+-                    await self._task_group.start(self.ystore.start)
+-
+-        async with self._update_receive_stream:
+-            async for update in self._update_receive_stream:
++        assert self.ystore is None
++        async with self._update_receive_stream as stream:
++            async for first in stream:
+                 if self._task_group.cancel_scope.cancel_called:
+                     return
+-                # broadcast internal ydoc's update to all clients, that includes changes from the
+-                # clients and changes from the backend (out-of-band changes)
+-                if self.clients:
+-                    message = create_update_message(update)
+-                    for client in self.clients:
+-                        self.log.debug("Sending Y update to client with endpoint: %s", client.path)
+-                        self._task_group.start_soon(self._send_to_client, client, message)
+-                if self.ystore:
++                pending = [first]
++                while True:
+                     try:
+-                        self._task_group.start_soon(self.ystore.write, update)
+-                        self.log.debug("Writing Y update to YStore")
+-                    except Exception as exception:
+-                        self._handle_exception(exception)
++                        pending.append(stream.receive_nowait())
++                    except WouldBlock:
++                        break
++                update = merge_updates(*pending) if len(pending) > 1 else first
++                message = create_update_message(update)
++                for client in self.clients:
++                    self._task_group.start_soon(self._send_to_client, client, message)
+
+     async def __aenter__(self) -> YRoom:
+         async with self._start_lock:

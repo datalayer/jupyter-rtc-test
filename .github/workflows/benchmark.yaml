@@ -95,6 +95,16 @@ jobs:
           websockets
           psutil
 
+      # This pull request only: pycrdt-websocket with the room's broadcast
+      # batched, the updates waiting in the stream merged into one message per
+      # wake-up.
+      - name: Patch pycrdt-websocket
+        run: |
+          set -eu
+          site="$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+          patch -p2 -d "$site" --forward < dev/patches/pycrdt-websocket-yroom-batched-broadcast.patch
+          python -c "import inspect, pycrdt.websocket.yroom as y; assert 'merge_updates' in inspect.getsource(y.YRoom._broadcast_updates)"
+
       - name: Check that both backends can run
         run: python -c "import loro_sync.rooms, loro_sync.kinds.notebook, nbmodel, pycrdt.websocket, jupyter_ydoc"
 
